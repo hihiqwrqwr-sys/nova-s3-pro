@@ -15,6 +15,7 @@ tools/*.p12
 
 # Large archives & backups
 NOVA_S3_ARCHIVES/
+99_ARCHIVE/
 **/*.zip
 **/*.7z
 
