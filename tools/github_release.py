@@ -23,7 +23,7 @@ import os, sys, json, hashlib, pathlib, urllib.request, urllib.error
 ROOT    = pathlib.Path(__file__).resolve().parent.parent
 BIN     = ROOT / "04_FIRMWARE_SRC" / ".pio" / "build" / "esp32-s3" / "firmware.bin"
 TOKEN_F = ROOT / "tools" / ".github_token"
-DEFAULT_REPO = "hihiqwrqwr/nova-s3-pro"
+DEFAULT_REPO = "hihiqwrqwr-sys/nova-s3-pro"
 
 def die(msg, code=1):
     sys.stderr.write(f"ERR: {msg}\n"); sys.exit(code)

@@ -947,7 +947,7 @@ function semverGt(a,b){
  * Anh đổi OWNER/REPO khi repo ready. Để trống → skip GitHub, dùng Firebase.
  * Cho phép override qua URL: ?gh=owner/repo
  */
-const FW_GH_DEFAULT = { owner: 'hihiqwrqwr', repo: 'nova-s3-pro' };
+const FW_GH_DEFAULT = { owner: 'hihiqwrqwr-sys', repo: 'nova-s3-pro' };
 function fwGhConfig(){
   const q = new URLSearchParams(location.search).get('gh');
   if(q && q.includes('/')){ const [o,r]=q.split('/'); return {owner:o,repo:r}; }
