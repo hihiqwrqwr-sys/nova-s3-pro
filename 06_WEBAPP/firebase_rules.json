@@ -1,0 +1,27 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "devices": {
+      "$deviceId": {
+        ".read": true,
+        ".write": true,
+        ".indexOn": ["ts"],
+
+        "live":    { ".validate": "newData.hasChildren(['rpm','tps','ts'])" },
+        "meta":    { ".validate": "newData.hasChildren(['name'])" },
+        "dtc":     { },
+        "history": { ".indexOn": [".key"] }
+      }
+    },
+
+    "firmware": {
+      ".read": true,
+      ".write": false,
+      "latest": {
+        ".validate": "newData.hasChildren(['version','url','size'])"
+      }
+    }
+  }
+}

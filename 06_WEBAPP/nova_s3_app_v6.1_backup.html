@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050814">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Nova S3 — ECU Tool</title>
+<style>
+:root{
+  --bg0:#050814;--bg1:#0c1228;--bg2:#151c3d;
+  --glass:rgba(18,25,55,.7);
+  --stroke:rgba(120,170,255,.18);
+  --cyan:#00e5ff;--green:#2bff88;--orange:#ffb347;--red:#ff4d6d;
+  --violet:#8b5cf6;--yellow:#ffd166;
+  --text:#eaf1ff;--muted:#8aa0c8;
+  --safe-top:env(safe-area-inset-top,0);
+  --safe-bot:env(safe-area-inset-bottom,0);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;font-family:-apple-system,'Segoe UI',Roboto,system-ui,sans-serif;color:var(--text);background:var(--bg0);overflow-x:hidden;overscroll-behavior:none}
+body{
+  background:
+    radial-gradient(600px 400px at 10% -10%,#14235a 0%,transparent 60%),
+    radial-gradient(500px 400px at 110% 10%,#3a1460 0%,transparent 60%),
+    radial-gradient(600px 500px at 50% 110%,#0a3d4a 0%,transparent 60%),
+    #050814;
+  min-height:100dvh;padding-bottom:calc(82px + var(--safe-bot));
+}
+.app{max-width:720px;margin:0 auto;padding:calc(12px + var(--safe-top)) 14px 14px}
+
+/* ===== Top bar ===== */
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:12px 14px;border-radius:16px;
+  background:var(--glass);backdrop-filter:blur(12px);
+  border:1px solid var(--stroke);
+  box-shadow:0 6px 24px rgba(0,0,0,.35);
+}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.logo-dot{width:12px;height:12px;border-radius:50%;background:radial-gradient(circle,var(--cyan),#004a60);
+  box-shadow:0 0 12px var(--cyan);animation:pulse 1.6s infinite;flex-shrink:0}
+@keyframes pulse{50%{transform:scale(1.3);opacity:.7}}
+.brand h1{font-size:16px;font-weight:800;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  background:linear-gradient(90deg,#fff,#00e5ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand small{font-size:10px;color:var(--muted);display:block;letter-spacing:1px}
+
+.conn{display:flex;align-items:center;gap:7px;padding:6px 10px;border-radius:999px;
+  background:rgba(255,255,255,.05);border:1px solid var(--stroke);font-size:11px;white-space:nowrap}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 8px currentColor;flex-shrink:0}
+.dot.ok{background:var(--green);color:var(--green)}
+.dot.sim{background:var(--yellow);color:var(--yellow)}
+.dot.warn{background:var(--orange);color:var(--orange)}
+
+/* ===== Screens (tab content) ===== */
+.screen{display:none;margin-top:12px;animation:fade .25s}
+.screen.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ===== Card ===== */
+.card{background:var(--glass);backdrop-filter:blur(12px);border:1px solid var(--stroke);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 6px 22px rgba(0,0,0,.3)}
+.card h2{font-size:11px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.card h2::before{content:"";width:4px;height:12px;background:linear-gradient(var(--cyan),var(--violet));border-radius:2px}
+
+/* ===== Big connect button (home) ===== */
+.connect-hero{
+  text-align:center;padding:24px 16px;border-radius:22px;
+  background:linear-gradient(160deg,rgba(0,229,255,.12),rgba(139,92,246,.08));
+  border:1px solid var(--stroke);margin-bottom:14px;
+}
+.hero-circle{
+  width:140px;height:140px;margin:0 auto 14px;position:relative;
+  border-radius:50%;
+  background:radial-gradient(circle,rgba(0,229,255,.15),transparent 70%);
+  display:flex;align-items:center;justify-content:center;
+  animation:breathe 2.8s ease-in-out infinite;
+}
+@keyframes breathe{50%{transform:scale(1.06);filter:brightness(1.15)}}
+.hero-circle::before,.hero-circle::after{content:"";position:absolute;inset:0;border-radius:50%;
+  border:2px solid var(--cyan);opacity:.35;animation:ripple 2.4s linear infinite}
+.hero-circle::after{animation-delay:1.2s}
+@keyframes ripple{0%{transform:scale(.8);opacity:.6}100%{transform:scale(1.5);opacity:0}}
+.hero-circle svg{width:72px;height:72px;position:relative;z-index:1}
+.hero-title{font-size:20px;font-weight:700;margin-bottom:4px}
+.hero-sub{color:var(--muted);font-size:13px;margin-bottom:18px;line-height:1.5}
+
+/* ===== Buttons ===== */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:48px;padding:0 18px;border:none;outline:none;cursor:pointer;
+  border-radius:14px;font-weight:700;font-size:14px;letter-spacing:.3px;color:#fff;
+  background:linear-gradient(135deg,#1a2858,#0f1a3a);border:1px solid var(--stroke);
+  transition:transform .12s ease,box-shadow .2s;
+  user-select:none;-webkit-user-select:none;width:100%;
+}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:linear-gradient(135deg,#00c3d9,#007a92);box-shadow:0 6px 18px rgba(0,229,255,.38)}
+.btn.warn{background:linear-gradient(135deg,#ff8a00,#c14f00);box-shadow:0 6px 18px rgba(255,138,0,.3)}
+.btn.danger{background:linear-gradient(135deg,#ff4d6d,#a61b3c);box-shadow:0 6px 18px rgba(255,77,109,.3)}
+.btn.green{background:linear-gradient(135deg,#2bff88,#0c9554);color:#012;box-shadow:0 6px 18px rgba(43,255,136,.3)}
+.btn.ghost{background:transparent}
+.btn.sm{min-height:40px;padding:0 14px;font-size:13px}
+.btn.auto{width:auto}
+
+.btn-row{display:flex;gap:10px;flex-wrap:wrap}
+.btn-row>.btn{flex:1;min-width:130px}
+
+/* ===== Gauges ===== */
+.gauges{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gauges .big{grid-column:1/-1}
+.gauge{display:flex;flex-direction:column;align-items:center;padding:10px 4px;border-radius:14px;background:rgba(255,255,255,.02);border:1px solid var(--stroke)}
+.gauge svg{width:100%;max-width:170px;height:auto;filter:drop-shadow(0 0 10px rgba(0,229,255,.2))}
+.gauge .value{font-size:24px;font-weight:800;margin-top:-28px;letter-spacing:.5px;line-height:1}
+.gauge .value .unit{color:var(--muted);font-size:10px;letter-spacing:1.5px;margin-left:4px}
+.gauge .label{color:var(--muted);font-size:10px;letter-spacing:2.5px;text-transform:uppercase;margin-top:4px}
+.gauge.big svg{max-width:230px}
+.gauge.big .value{font-size:34px;margin-top:-38px}
+
+/* KV rows */
+.kv{display:grid;grid-template-columns:1fr auto;gap:8px 14px;font-size:13px}
+.kv .k{color:var(--muted)}
+.kv .v{font-weight:700;font-family:'SF Mono','Consolas',monospace;text-align:right}
+
+/* ===== Chip ===== */
+.chip{display:inline-block;padding:3px 10px;border-radius:999px;font-size:10px;font-weight:700;letter-spacing:1px;vertical-align:middle}
+.chip.ok{background:rgba(43,255,136,.18);color:var(--green)}
+.chip.warn{background:rgba(255,179,71,.18);color:var(--orange)}
+.chip.err{background:rgba(255,77,109,.18);color:var(--red)}
+.chip.info{background:rgba(0,229,255,.18);color:var(--cyan)}
+
+/* ===== Mode cards (2 cols on mobile vertical stack) ===== */
+.mode-grid{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:640px){.mode-grid{grid-template-columns:repeat(3,1fr)}}
+.mode{padding:18px;border-radius:16px;border:2px solid var(--stroke);cursor:pointer;background:rgba(255,255,255,.03);position:relative;overflow:hidden;transition:transform .15s}
+.mode:active{transform:scale(.98)}
+.mode::before{content:"";position:absolute;inset:0;opacity:0;transition:.3s;pointer-events:none}
+.mode.eco::before{background:radial-gradient(circle at 30% 20%,rgba(43,255,136,.28),transparent 60%)}
+.mode.normal::before{background:radial-gradient(circle at 50% 20%,rgba(0,229,255,.28),transparent 60%)}
+.mode.sport::before{background:radial-gradient(circle at 70% 20%,rgba(255,77,109,.28),transparent 60%)}
+.mode.active{box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.mode.active::before{opacity:1}
+.mode.eco.active{border-color:var(--green)}
+.mode.normal.active{border-color:var(--cyan)}
+.mode.sport.active{border-color:var(--red)}
+.mode-icon{font-size:34px;margin-bottom:6px}
+.mode h3{font-size:18px;margin-bottom:4px}
+.mode p{color:var(--muted);font-size:12px;line-height:1.5}
+
+/* ===== Throttle slider ===== */
+.slider-wrap{display:flex;align-items:center;gap:12px}
+input[type=range]{-webkit-appearance:none;appearance:none;height:14px;border-radius:7px;flex:1;
+  background:linear-gradient(90deg,#2bff88,#ffd166,#ff4d6d);outline:none;touch-action:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:34px;height:34px;border-radius:50%;
+  background:radial-gradient(circle,#fff 32%,var(--cyan) 70%);box-shadow:0 0 14px var(--cyan),0 2px 6px rgba(0,0,0,.5);cursor:pointer;border:3px solid #fff}
+input[type=range]::-moz-range-thumb{width:30px;height:30px;border-radius:50%;background:#fff;border:3px solid var(--cyan);cursor:pointer}
+.slider-value{font-size:24px;font-weight:800;min-width:62px;text-align:right;color:var(--cyan)}
+.tps-presets{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.tps-presets .btn{min-height:42px;font-size:12px;padding:0 8px}
+
+/* ===== DTC ===== */
+.dtc-list{display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow-y:auto}
+.dtc{padding:12px;border-radius:12px;background:rgba(255,77,109,.08);border-left:3px solid var(--red);display:flex;justify-content:space-between;align-items:center;gap:10px}
+.dtc.cleared{background:rgba(43,255,136,.08);border-color:var(--green)}
+.dtc code{font-family:'SF Mono','Consolas',monospace;font-size:15px;font-weight:800;color:var(--red);display:block}
+.dtc.cleared code{color:var(--green)}
+.dtc .desc{color:var(--text);font-size:12px;margin-top:4px;line-height:1.5}
+
+.empty{color:var(--muted);text-align:center;padding:26px 16px;font-size:13px}
+.empty .ic{font-size:40px;display:block;margin-bottom:8px;opacity:.7}
+
+/* ===== AFR bar ===== */
+.afr-bar{display:flex;height:18px;border-radius:6px;overflow:hidden;border:1px solid var(--stroke);margin-top:6px;position:relative}
+.afr-bar .seg{flex:1}
+.afr-bar .seg.rich{background:linear-gradient(90deg,#ff4d6d,#ff8a00)}
+.afr-bar .seg.stoich{background:linear-gradient(90deg,#ffd166,#2bff88)}
+.afr-bar .seg.lean{background:linear-gradient(90deg,#2bff88,#00e5ff,#8b5cf6)}
+.afr-needle{position:absolute;top:-3px;bottom:-3px;width:3px;background:#fff;box-shadow:0 0 8px #fff;transition:left .3s;border-radius:2px}
+.afr-scale{display:flex;justify-content:space-between;font-size:9px;color:var(--muted);margin-top:3px;padding:0 2px}
+
+/* ===== Console (inside debug) ===== */
+.console{background:#020610;border:1px solid var(--stroke);border-radius:12px;padding:10px;
+  font-family:'SF Mono','Consolas',monospace;font-size:11px;color:#6cf;
+  height:180px;overflow-y:auto;white-space:pre-wrap;line-height:1.5;word-break:break-word}
+.console .tx{color:var(--yellow)}
+.console .rx{color:#6cf}
+.console .err{color:var(--red)}
+.console .ok{color:var(--green)}
+.console .sys{color:var(--violet)}
+
+/* ===== Bottom nav ===== */
+.navbar{
+  position:fixed;bottom:0;left:0;right:0;z-index:99;
+  padding:8px 10px calc(8px + var(--safe-bot));
+  background:rgba(6,10,26,.85);backdrop-filter:blur(18px);
+  border-top:1px solid var(--stroke);
+  display:flex;justify-content:space-around;gap:4px;
+}
+.nav-item{
+  flex:1;max-width:110px;display:flex;flex-direction:column;align-items:center;gap:3px;
+  padding:6px 4px;border-radius:12px;cursor:pointer;color:var(--muted);
+  transition:color .18s,background .18s;
+}
+.nav-item svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.nav-item span{font-size:10px;letter-spacing:.4px;font-weight:600}
+.nav-item.active{color:var(--cyan);background:rgba(0,229,255,.12)}
+
+/* Toggle */
+.toggle{display:inline-flex;border:1px solid var(--stroke);border-radius:999px;overflow:hidden;flex-wrap:wrap}
+.toggle button{padding:6px 10px;background:transparent;border:none;color:var(--muted);cursor:pointer;font-size:10px;letter-spacing:.5px;font-weight:700}
+.toggle button.active{background:var(--cyan);color:#001020}
+
+/* Toast */
+.toast-wrap{position:fixed;top:calc(14px + var(--safe-top));left:50%;transform:translateX(-50%);z-index:500;display:flex;flex-direction:column;gap:8px;width:92%;max-width:420px;pointer-events:none}
+.toast{background:rgba(18,25,55,.95);backdrop-filter:blur(12px);border:1px solid var(--stroke);border-radius:12px;padding:12px 14px;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:slidein .3s;pointer-events:auto}
+.toast.ok{border-color:var(--green)}
+.toast.err{border-color:var(--red)}
+.toast.warn{border-color:var(--orange)}
+@keyframes slidein{from{transform:translateY(-20px);opacity:0}to{transform:none;opacity:1}}
+
+/* Input */
+.txtin{width:100%;padding:12px 14px;border-radius:12px;background:#020610;color:#cfe;border:1px solid var(--stroke);font-family:'SF Mono','Consolas',monospace;font-size:13px;outline:none;min-height:46px}
+.txtin:focus{border-color:var(--cyan)}
+
+/* Utility */
+.stack{display:flex;flex-direction:column;gap:10px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.center{text-align:center}
+.mt8{margin-top:8px}.mt12{margin-top:12px}.mt16{margin-top:16px}
+.hr{height:1px;background:var(--stroke);margin:12px 0}
+
+/* Modal */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:400;padding:16px}
+.modal-bg.open{display:flex}
+.modal{background:var(--bg1);border:1px solid var(--stroke);border-radius:18px;padding:22px;max-width:420px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.7)}
+.modal h3{font-size:18px;margin-bottom:10px}
+.modal p{color:var(--muted);font-size:13px;line-height:1.6;margin-bottom:16px}
+
+/* Spinner */
+.spinner{width:18px;height:18px;border:2px solid rgba(255,255,255,.2);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;display:inline-block;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- Top bar -->
+  <div class="topbar">
+    <div class="brand">
+      <div class="logo-dot"></div>
+      <div>
+        <h1>NOVA S3 PRO</h1>
+        <small>ECU · DIAGNOSTIC · REMAP</small>
+      </div>
+    </div>
+    <div class="conn"><span class="dot sim" id="connDot"></span><span id="connText">Chưa kết nối</span></div>
+  </div>
+
+  <!-- ========== HOME ========== -->
+  <section class="screen active" data-screen="home">
+    <div class="connect-hero">
+      <div class="hero-circle">
+        <svg viewBox="0 0 64 64" fill="none" stroke="#00e5ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 18 L32 32 L46 18" opacity=".4"/>
+          <circle cx="32" cy="40" r="10"/>
+          <path d="M26 40 a6 6 0 0 1 12 0"/>
+          <path d="M32 34 v-6"/>
+        </svg>
+      </div>
+      <div class="hero-title" id="heroTitle">Kết nối xe của bạn</div>
+      <div class="hero-sub" id="heroSub">Bật chìa khóa xe (KHÔNG nổ máy), cắm Nova S3 vào giắc chẩn đoán, bật Bluetooth điện thoại rồi bấm nút bên dưới.</div>
+
+      <div class="toggle" id="srcToggle" style="margin-bottom:14px">
+        <button data-src="ble" class="active">📶 BLUETOOTH</button>
+        <button data-src="usb">🔌 USB</button>
+        <button data-src="sim">🧪 DEMO</button>
+      </div>
+
+      <div class="stack">
+        <button class="btn primary" id="connectBtn">
+          <span id="connectIcon">🔗</span>
+          <span id="connectLabel">Ghép nối với xe</span>
+        </button>
+        <button class="btn ghost" id="disconnectBtn" disabled>Ngắt kết nối</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Trạng thái xe</h2>
+      <div class="kv">
+        <span class="k">Kết nối</span><span class="v"><span class="chip err" id="stConn">OFFLINE</span></span>
+        <span class="k">Chế độ hiện tại</span><span class="v"><span class="chip info" id="stMode">NORMAL</span></span>
+        <span class="k">Điện áp pin</span><span class="v" id="stVbat">— V</span>
+        <span class="k">Số mã lỗi</span><span class="v" id="stDtcCount">—</span>
+        <span class="k">Thời gian phiên</span><span class="v" id="stUptime">00:00</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Làm gì tiếp theo?</h2>
+      <div class="stack">
+        <button class="btn" onclick="go('dtc')">🔍 Kiểm tra mã lỗi</button>
+        <button class="btn" onclick="go('live')">📊 Xem thông số xe</button>
+        <button class="btn" onclick="go('mode')">🏎 Đổi chế độ chạy</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Hướng dẫn nhanh</h2>
+      <ol style="padding-left:18px;color:var(--muted);font-size:13px;line-height:1.8">
+        <li>Bấm <b style="color:#fff">Ghép nối với xe</b> → chọn thiết bị "Nova-S3" trong danh sách Bluetooth.</li>
+        <li>Vào mục <b style="color:#fff">Mã lỗi</b> để xem tình trạng xe.</li>
+        <li>Nếu có lỗi → bấm <b style="color:#fff">Xóa mã lỗi</b>.</li>
+        <li>Muốn đổi kiểu chạy → vào <b style="color:#fff">Chế độ</b> chọn ECO / NORMAL / SPORT.</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ========== LIVE ========== -->
+  <section class="screen" data-screen="live">
+    <div class="card">
+      <h2>📊 Thông số xe · Live</h2>
+      <div class="gauges">
+        <div class="gauge big" id="gRpm"></div>
+        <div class="gauge" id="gTps"></div>
+        <div class="gauge" id="gAfr"></div>
+      </div>
+      <div class="afr-bar">
+        <div class="seg rich"></div><div class="seg stoich"></div><div class="seg lean"></div>
+        <div class="afr-needle" id="afrNeedle" style="left:50%"></div>
+      </div>
+      <div class="afr-scale"><span>10 · Đậm</span><span>14.7 · Chuẩn</span><span>20 · Nhạt</span></div>
+    </div>
+
+    <div class="card">
+      <h2>Nhiệt độ · Điện áp</h2>
+      <div class="kv">
+        <span class="k">🌡 Nhiệt độ máy</span><span class="v" id="valEct">— °C</span>
+        <span class="k">🔋 Điện áp pin (VBAT)</span><span class="v" id="valVbat">— V</span>
+        <span class="k">⚡ Điện áp ECU</span><span class="v" id="valEcu">— V</span>
+        <span class="k">🏁 Vòng/phút cao nhất</span><span class="v" id="valRpmMax">0</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>🎚 Mô phỏng ga (Demo)</h2>
+      <div class="slider-wrap">
+        <input type="range" id="throttle" min="0" max="100" value="0">
+        <span class="slider-value" id="throttleVal">0%</span>
+      </div>
+      <div class="tps-presets">
+        <button class="btn sm" data-tps="0">IDLE</button>
+        <button class="btn sm" data-tps="25">ĐI CHẬM</button>
+        <button class="btn sm" data-tps="60">VƯỢT</button>
+        <button class="btn sm danger" data-tps="100">TOÀN LỰC</button>
+      </div>
+      <p style="color:var(--muted);font-size:11px;margin-top:10px;line-height:1.5">
+        ℹ️ Thanh trượt chỉ dùng để xem đặc tính map ở chế độ Demo. KHÔNG điều khiển được ga xe thật (an toàn).
+      </p>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <h2 style="margin:0">Theo dõi liên tục</h2>
+        <button class="btn sm auto" id="monitorBtn">▶ Bắt đầu</button>
+      </div>
+      <p style="color:var(--muted);font-size:12px;line-height:1.5">
+        Bật theo dõi để nhận dữ liệu 2 lần/giây từ ECU. Tắt khi không cần để tiết kiệm pin.
+      </p>
+    </div>
+  </section>
+
+  <!-- ========== DTC ========== -->
+  <section class="screen" data-screen="dtc">
+    <div class="card">
+      <h2>🛠 Mã lỗi (DTC)</h2>
+      <div class="stack">
+        <button class="btn primary" id="readDtcBtn">🔍 Đọc mã lỗi</button>
+        <div class="btn-row">
+          <button class="btn warn sm" id="clearDtcBtn">🧹 Xóa tất cả</button>
+          <button class="btn ghost sm" id="stopSesBtn">🚪 Đóng phiên</button>
+        </div>
+      </div>
+      <div id="dtcStatus" class="center mt12" style="font-size:12px;min-height:20px"></div>
+    </div>
+
+    <div class="card">
+      <h2>Danh sách lỗi <span class="chip info" id="dtcBadge" style="margin-left:6px">0</span></h2>
+      <div class="dtc-list" id="dtcList">
+        <div class="empty">
+          <span class="ic">✓</span>
+          Chưa đọc mã lỗi. Bấm <b style="color:#fff">Đọc mã lỗi</b> để bắt đầu.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== MODE ========== -->
+  <section class="screen" data-screen="mode">
+    <div class="card">
+      <h2>🏎 Chế độ chạy xe</h2>
+      <p style="color:var(--muted);font-size:12px;margin-bottom:14px;line-height:1.6">
+        Chọn 1 trong 3 chế độ phù hợp với cách chạy của bạn. Remap an toàn: chỉ thực hiện khi xe đứng yên và pin ≥ 11.5V.
+      </p>
+      <div class="mode-grid">
+        <div class="mode eco" data-mode="ECO">
+          <div class="mode-icon">🌿</div>
+          <h3>ECO</h3>
+          <p>Tiết kiệm xăng. Bướm ga mềm. Hợp đi phố, đi xa.</p>
+          <div class="mt12"><span class="chip ok">−15% xăng</span></div>
+        </div>
+        <div class="mode normal active" data-mode="NORMAL">
+          <div class="mode-icon">⚙️</div>
+          <h3>NORMAL</h3>
+          <p>Map gốc nhà máy. Cân bằng giữa tiết kiệm và sức mạnh.</p>
+          <div class="mt12"><span class="chip warn">Mặc định</span></div>
+        </div>
+        <div class="mode sport" data-mode="SPORT">
+          <div class="mode-icon">🔥</div>
+          <h3>SPORT</h3>
+          <p>Phản hồi ga nhanh. Tăng công suất. Hợp đường trường.</p>
+          <div class="mt12"><span class="chip err">+12% công suất</span></div>
+        </div>
+      </div>
+      <button class="btn warn mt16" id="applyMapBtn">⚡ Áp dụng chế độ</button>
+      <div id="mapStatus" class="center mt12" style="font-size:12px;color:var(--muted);min-height:18px"></div>
+    </div>
+
+    <div class="card">
+      <h2>⚠️ Lưu ý an toàn</h2>
+      <ul style="padding-left:18px;color:var(--muted);font-size:12px;line-height:1.7">
+        <li>Chỉ áp dụng chế độ khi xe đứng yên tại chỗ.</li>
+        <li>Điện áp pin phải ≥ 11.5V để tránh hỏng ECU giữa chừng.</li>
+        <li>Nếu xe đang có lỗi (DTC) — xóa lỗi trước khi remap.</li>
+        <li>Việc remap sai có thể làm mất bảo hành của hãng.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ========== SETTINGS ========== -->
+  <section class="screen" data-screen="cfg">
+    <div class="card">
+      <h2>⚙️ Công cụ kỹ thuật</h2>
+      <p style="color:var(--muted);font-size:12px;margin-bottom:12px">Dành cho kỹ thuật viên. Gửi lệnh thô tới Nova S3.</p>
+      <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+        <input id="cmdInput" class="txtin" placeholder="Gõ lệnh: help, scan, status, monitor, mstop, clear...">
+      </div>
+      <div class="btn-row">
+        <button class="btn primary sm" id="sendCmdBtn">Gửi</button>
+        <button class="btn ghost sm" id="clearConsoleBtn">Xóa log</button>
+      </div>
+      <div class="console mt12" id="console"></div>
+    </div>
+
+    <div class="card">
+      <h2>Thông tin</h2>
+      <div class="kv">
+        <span class="k">Phiên bản app</span><span class="v">6.1.0</span>
+        <span class="k">Firmware cần</span><span class="v">FINAL_AUTOSCAN v6.1+</span>
+        <span class="k">Hỗ trợ BLE</span><span class="v" id="supBle">—</span>
+        <span class="k">Hỗ trợ USB</span><span class="v" id="supUsb">—</span>
+        <span class="k">Giao thức</span><span class="v">K-Line + CAN</span>
+      </div>
+      <div class="hr"></div>
+      <p style="color:var(--muted);font-size:11px;line-height:1.6">
+        © 2026 Nova S3 Pro. An toàn là trên hết — luôn kiểm tra điện áp pin trước khi remap.
+      </p>
+    </div>
+  </section>
+</div>
+
+<!-- Bottom nav -->
+<nav class="navbar">
+  <div class="nav-item active" data-nav="home">
+    <svg viewBox="0 0 24 24"><path d="M3 12 L12 4 L21 12 M5 10 V20 H9 V14 H15 V20 H19 V10"/></svg>
+    <span>Trang chủ</span>
+  </div>
+  <div class="nav-item" data-nav="live">
+    <svg viewBox="0 0 24 24"><path d="M3 17 L9 11 L13 15 L21 7"/><path d="M15 7 H21 V13"/></svg>
+    <span>Thông số</span>
+  </div>
+  <div class="nav-item" data-nav="dtc">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8 V13 M12 16 V16.5"/></svg>
+    <span>Mã lỗi</span>
+  </div>
+  <div class="nav-item" data-nav="mode">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3 V6 M12 18 V21 M3 12 H6 M18 12 H21 M5.6 5.6 L7.7 7.7 M16.3 16.3 L18.4 18.4 M5.6 18.4 L7.7 16.3 M16.3 7.7 L18.4 5.6"/></svg>
+    <span>Chế độ</span>
+  </div>
+  <div class="nav-item" data-nav="cfg">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"/><path d="M19 12 a7 7 0 0 0 -.1 -1.3 l2 -1.6 l-2 -3.4 l-2.4 1 a7 7 0 0 0 -2.3 -1.3 l-.4 -2.6 h-4 l-.4 2.6 a7 7 0 0 0 -2.3 1.3 l-2.4 -1 l-2 3.4 l2 1.6 a7 7 0 0 0 0 2.6 l-2 1.6 l2 3.4 l2.4 -1 a7 7 0 0 0 2.3 1.3 l.4 2.6 h4 l.4 -2.6 a7 7 0 0 0 2.3 -1.3 l2.4 1 l2 -3.4 l-2 -1.6 a7 7 0 0 0 .1 -1.3 z"/></svg>
+    <span>Cài đặt</span>
+  </div>
+</nav>
+
+<!-- Toast container -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<!-- Confirm modal -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h3 id="modalTitle">Xác nhận</h3>
+    <p id="modalBody">Bạn chắc chắn muốn thực hiện?</p>
+    <div class="btn-row">
+      <button class="btn ghost" id="modalCancel">Hủy</button>
+      <button class="btn warn" id="modalOk">Đồng ý</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================= NOVA S3 WEB APP =================
+ * Mobile-first, BLE priority, Web Serial fallback, Simulator mode.
+ * BLE uses Nordic UART Service (NUS) — standard ESP32 Arduino BLE UART.
+ * ================================================== */
+'use strict';
+const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
+
+/* ===== BLE UUIDs (Nordic UART Service) ===== */
+const NUS_SERVICE = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+const NUS_TX      = '6e400002-b5a3-f393-e0a9-e50e24dcca9e'; // phone → ESP32 (WRITE)
+const NUS_RX      = '6e400003-b5a3-f393-e0a9-e50e24dcca9e'; // ESP32 → phone (NOTIFY)
+
+/* ===== State ===== */
+const state={
+  source:'ble', connected:false, mode:'NORMAL',
+  tps:0, rpm:0, afr:14.7, ect:25, vbat:0, ecu:0,
+  rpmMax:0, sessionStart:0,
+  dtc:[], monitoring:false,
+};
+const MAPS={
+  ECO:   {rpmGain:60,  afrTarget:15.5, afrSwing:0.5, smoothing:0.06},
+  NORMAL:{rpmGain:85,  afrTarget:14.7, afrSwing:0.8, smoothing:0.11},
+  SPORT: {rpmGain:120, afrTarget:13.2, afrSwing:1.3, smoothing:0.20},
+};
+const DTC_BANK=[
+  {code:'P0135',desc:'Cảm biến Oxy (O2) — bộ sấy lỗi. Cần kiểm tra dây sấy O2.'},
+  {code:'P0201',desc:'Kim phun xi-lanh 1 — mạch hở hoặc cuộn dây hỏng.'},
+  {code:'P0117',desc:'Cảm biến nhiệt độ nước làm mát báo giá trị thấp bất thường.'},
+  {code:'P0105',desc:'Cảm biến áp suất ống nạp (MAP) — tín hiệu lỗi.'},
+  {code:'P0443',desc:'Van thoát hơi xăng EVAP — kiểm tra nắp bình xăng.'},
+  {code:'P0351',desc:'Bô-bin đánh lửa — mạch sơ cấp không ổn định.'},
+  {code:'P0230',desc:'Bơm xăng — mạch điều khiển relay lỗi.'},
+];
+
+/* ===== Toast ===== */
+function toast(msg,kind='ok',ms=2800){
+  const t=document.createElement('div');
+  t.className='toast '+kind; t.textContent=msg;
+  $('#toastWrap').appendChild(t);
+  setTimeout(()=>{t.style.opacity='0';t.style.transform='translateY(-10px)';t.style.transition='all .3s';
+    setTimeout(()=>t.remove(),300);},ms);
+}
+/* ===== Modal ===== */
+function confirmAsk(title,body){
+  return new Promise(res=>{
+    $('#modalTitle').textContent=title; $('#modalBody').textContent=body;
+    $('#modalBg').classList.add('open');
+    const ok=()=>{cleanup();res(true)}, cancel=()=>{cleanup();res(false)};
+    function cleanup(){$('#modalBg').classList.remove('open');
+      $('#modalOk').removeEventListener('click',ok);$('#modalCancel').removeEventListener('click',cancel);}
+    $('#modalOk').addEventListener('click',ok);
+    $('#modalCancel').addEventListener('click',cancel);
+  });
+}
+
+/* ===== Navigation ===== */
+function go(screen){
+  $$('.screen').forEach(s=>s.classList.toggle('active',s.dataset.screen===screen));
+  $$('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.nav===screen));
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+$$('.nav-item').forEach(n=>n.addEventListener('click',()=>go(n.dataset.nav)));
+
+/* ===== Source toggle ===== */
+$$('#srcToggle button').forEach(b=>b.addEventListener('click',()=>{
+  if(state.connected){ toast('Ngắt kết nối trước khi đổi nguồn','warn');return; }
+  $$('#srcToggle button').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');
+  state.source=b.dataset.src;
+  const map={ble:'Bluetooth',usb:'USB',sim:'Demo (giả lập)'};
+  $('#connText').textContent=map[state.source];
+  $('#connDot').className='dot '+(state.source==='sim'?'sim':'warn');
+  $('#connectLabel').textContent={ble:'Ghép nối Bluetooth',usb:'Kết nối USB',sim:'Bắt đầu Demo'}[state.source];
+  $('#connectIcon').textContent={ble:'📶',usb:'🔌',sim:'🧪'}[state.source];
+}));
+
+/* ===== Gauge builder ===== */
+let gaugeCounter=0;
+function buildGauge(el,{min=0,max=10000,unit='',label='',color='#00e5ff',decimals=0}){
+  const id='g'+(++gaugeCounter);
+  el.innerHTML=`
+    <svg viewBox="0 0 200 140" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <linearGradient id="${id}" x1="0" x2="1">
+          <stop offset="0" stop-color="#2bff88"/>
+          <stop offset=".5" stop-color="${color}"/>
+          <stop offset="1" stop-color="#ff4d6d"/>
+        </linearGradient>
+      </defs>
+      <path d="M20 120 A80 80 0 0 1 180 120" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="14" stroke-linecap="round"/>
+      <path class="arc" d="M20 120 A80 80 0 0 1 180 120" fill="none" stroke="url(#${id})" stroke-width="14" stroke-linecap="round" stroke-dasharray="251" stroke-dashoffset="251"/>
+      <g class="needle" transform="rotate(-90 100 120)">
+        <line x1="100" y1="120" x2="100" y2="48" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="100" cy="120" r="6" fill="${color}"/>
+      </g>
+    </svg>
+    <div class="value" style="color:${color}"><span class="n">0</span><span class="unit">${unit}</span></div>
+    <div class="label">${label}</div>`;
+  return {
+    set(v){
+      if(!isFinite(v))v=0;
+      const c=Math.max(min,Math.min(max,v));
+      const pct=(c-min)/(max-min);
+      el.querySelector('.arc').style.strokeDashoffset=(251*(1-pct)).toFixed(1);
+      el.querySelector('.needle').setAttribute('transform',`rotate(${-90+180*pct} 100 120)`);
+      el.querySelector('.n').textContent=v.toFixed(decimals);
+    }
+  };
+}
+const gRpm=buildGauge($('#gRpm'),{min:0,max:12000,unit:' RPM',label:'VÒNG TUA',color:'#00e5ff'});
+const gTps=buildGauge($('#gTps'),{min:0,max:100,unit:' %',label:'GA',color:'#ffd166'});
+const gAfr=buildGauge($('#gAfr'),{min:10,max:20,unit:' AFR',label:'AIR/FUEL',color:'#8b5cf6',decimals:1});
+
+/* ===== Mode cards ===== */
+$$('.mode').forEach(m=>m.addEventListener('click',()=>{
+  $$('.mode').forEach(x=>x.classList.remove('active'));
+  m.classList.add('active');
+  state.mode=m.dataset.mode;
+  $('#stMode').textContent=state.mode;
+  $('#mapStatus').textContent=`Đã chọn: ${state.mode}. Bấm "Áp dụng chế độ" để ghi vào ECU.`;
+}));
+
+$('#applyMapBtn').addEventListener('click',async()=>{
+  if(state.source==='sim'){
+    toast('Demo: đã áp dụng '+state.mode,'ok');
+    $('#mapStatus').innerHTML=`<span class="chip ok">Demo: ${state.mode} OK</span>`;
+    return;
+  }
+  if(!state.connected){ toast('Cần kết nối xe trước','err'); return; }
+  if(state.vbat>0 && state.vbat<11.5){ toast('Pin yếu (<11.5V) — không remap','err'); return; }
+  const ok=await confirmAsk('Xác nhận remap',
+    `Bạn sắp ghi map ${state.mode} vào ECU. Việc này không thể hoàn tác ngay. Tiếp tục?`);
+  if(!ok) return;
+  $('#mapStatus').innerHTML=`<span class="chip warn">Đang ghi map ${state.mode}...</span>`;
+  await sendCommand('flash');
+});
+
+/* ===== Throttle ===== */
+$('#throttle').addEventListener('input',e=>{
+  state.tps=+e.target.value; $('#throttleVal').textContent=state.tps+'%';
+});
+$$('[data-tps]').forEach(b=>b.addEventListener('click',()=>{
+  const v=+b.dataset.tps;
+  $('#throttle').value=v; state.tps=v; $('#throttleVal').textContent=v+'%';
+}));
+
+/* ===== Connection layer ===== */
+let bleDevice=null, bleTxChar=null, bleRxChar=null;
+let serialPort=null, serialReader=null, serialWriter=null, readLoopActive=false;
+
+async function connect(){
+  if(state.source==='sim'){
+    state.connected=true; state.sessionStart=Date.now();
+    $('#connectBtn').disabled=true; $('#disconnectBtn').disabled=false;
+    $('#connDot').className='dot ok';
+    $('#connText').textContent='Demo · Xe ảo';
+    $('#stConn').textContent='DEMO'; $('#stConn').className='chip warn';
+    toast('Bắt đầu Demo','ok');
+    log('[DEMO] Mô phỏng ECU đang chạy. Xe HONDA_VISION_2021 giả lập.','sys');
+    return;
+  }
+  if(state.source==='ble'){
+    if(!('bluetooth' in navigator)){
+      toast('Trình duyệt không hỗ trợ Bluetooth Web','err',4000);
+      log('Bluetooth Web API không khả dụng. Dùng Chrome/Edge trên Android hoặc desktop.','err');
+      return;
+    }
+    try{
+      setBtnBusy(true,'Đang quét...');
+      bleDevice=await navigator.bluetooth.requestDevice({
+        filters:[{namePrefix:'Nova'},{services:[NUS_SERVICE]}],
+        optionalServices:[NUS_SERVICE]
+      });
+      bleDevice.addEventListener('gattserverdisconnected',onBleDisconnected);
+      const server=await bleDevice.gatt.connect();
+      const svc=await server.getPrimaryService(NUS_SERVICE);
+      bleTxChar=await svc.getCharacteristic(NUS_TX);
+      bleRxChar=await svc.getCharacteristic(NUS_RX);
+      await bleRxChar.startNotifications();
+      bleRxChar.addEventListener('characteristicvaluechanged',onBleData);
+      state.connected=true; state.sessionStart=Date.now();
+      $('#connectBtn').disabled=true; $('#disconnectBtn').disabled=false;
+      $('#connDot').className='dot ok';
+      $('#connText').textContent='BLE · '+(bleDevice.name||'Nova-S3');
+      $('#stConn').textContent='BLE OK'; $('#stConn').className='chip ok';
+      toast('Đã ghép nối '+bleDevice.name,'ok');
+      log('[BLE] Connected to '+bleDevice.name,'ok');
+    }catch(err){
+      log('BLE error: '+err.message,'err');
+      toast('Ghép nối thất bại: '+err.message,'err',3500);
+    }finally{ setBtnBusy(false); }
+    return;
+  }
+  if(state.source==='usb'){
+    if(!('serial' in navigator)){
+      toast('Trình duyệt không hỗ trợ Web Serial (dùng Chrome/Edge)','err',4000);
+      return;
+    }
+    try{
+      setBtnBusy(true,'Chọn cổng COM...');
+      serialPort=await navigator.serial.requestPort();
+      await serialPort.open({baudRate:115200,dataBits:8,stopBits:1,parity:'none',flowControl:'none'});
+      const dec=new TextDecoderStream();
+      serialPort.readable.pipeTo(dec.writable).catch(()=>{});
+      serialReader=dec.readable.getReader();
+      const enc=new TextEncoderStream();
+      enc.readable.pipeTo(serialPort.writable).catch(()=>{});
+      serialWriter=enc.writable.getWriter();
+      state.connected=true; state.sessionStart=Date.now();
+      $('#connectBtn').disabled=true; $('#disconnectBtn').disabled=false;
+      $('#connDot').className='dot ok';
+      $('#connText').textContent='USB · 115200';
+      $('#stConn').textContent='USB OK'; $('#stConn').className='chip ok';
+      readLoopActive=true; readSerialLoop();
+      toast('Kết nối USB OK','ok');
+      log('[USB] Serial port opened @ 115200','ok');
+    }catch(err){
+      log('USB error: '+err.message,'err');
+      toast('Kết nối USB thất bại: '+err.message,'err');
+    }finally{ setBtnBusy(false); }
+  }
+}
+function setBtnBusy(on,label){
+  const b=$('#connectBtn');
+  if(on){ b.disabled=true; b.innerHTML=`<span class="spinner"></span> ${label||'Đang xử lý...'}`; }
+  else{ b.disabled=state.connected; b.innerHTML=`<span id="connectIcon">${{ble:'📶',usb:'🔌',sim:'🧪'}[state.source]}</span> <span id="connectLabel">${{ble:'Ghép nối Bluetooth',usb:'Kết nối USB',sim:'Bắt đầu Demo'}[state.source]}</span>`; }
+}
+
+async function disconnect(){
+  state.connected=false; readLoopActive=false; state.monitoring=false;
+  $('#monitorBtn').textContent='▶ Bắt đầu';
+  try{
+    if(bleRxChar){ try{await bleRxChar.stopNotifications()}catch(e){} bleRxChar=null; }
+    bleTxChar=null;
+    if(bleDevice && bleDevice.gatt.connected) bleDevice.gatt.disconnect();
+    bleDevice=null;
+  }catch(e){}
+  try{
+    if(serialReader){ try{await serialReader.cancel()}catch(e){} serialReader=null; }
+    if(serialWriter){ try{await serialWriter.close()}catch(e){} serialWriter=null; }
+    if(serialPort){ try{await serialPort.close()}catch(e){} serialPort=null; }
+  }catch(e){}
+  $('#connectBtn').disabled=false; $('#disconnectBtn').disabled=true;
+  $('#connDot').className='dot '+(state.source==='sim'?'sim':'warn');
+  const label={ble:'Bluetooth',usb:'USB',sim:'Demo'}[state.source];
+  $('#connText').textContent=label+' · chưa kết nối';
+  $('#stConn').textContent='OFFLINE'; $('#stConn').className='chip err';
+  toast('Đã ngắt kết nối','ok');
+  log('Disconnected','sys');
+}
+function onBleDisconnected(){
+  log('[BLE] Peer disconnected','err');
+  toast('Mất kết nối Bluetooth','err');
+  disconnect();
+}
+const bleDecoder=new TextDecoder();
+let bleLineBuf='';
+function onBleData(ev){
+  const txt=bleDecoder.decode(ev.target.value);
+  bleLineBuf+=txt;
+  let idx;
+  while((idx=bleLineBuf.indexOf('\n'))>=0){
+    const line=bleLineBuf.slice(0,idx).replace(/\r/g,'').trim();
+    bleLineBuf=bleLineBuf.slice(idx+1);
+    if(line) onLine(line);
+  }
+}
+async function readSerialLoop(){
+  let buf='';
+  while(readLoopActive && serialReader){
+    try{
+      const {value,done}=await serialReader.read();
+      if(done) break;
+      buf+=value;
+      let idx;
+      while((idx=buf.indexOf('\n'))>=0){
+        const line=buf.slice(0,idx).replace(/\r/g,'').trim();
+        buf=buf.slice(idx+1);
+        if(line) onLine(line);
+      }
+    }catch(err){ log('Read error: '+err.message,'err'); break; }
+  }
+}
+
+$('#connectBtn').addEventListener('click',connect);
+$('#disconnectBtn').addEventListener('click',disconnect);
+
+/* ===== Send command ===== */
+async function sendCommand(cmd){
+  log('> '+cmd,'tx');
+  if(state.source==='sim'){ simCommand(cmd); return; }
+  const payload=cmd+'\n';
+  try{
+    if(state.source==='ble' && bleTxChar){
+      const enc=new TextEncoder().encode(payload);
+      // NUS MTU default 20 bytes — split
+      for(let i=0;i<enc.length;i+=20){
+        await bleTxChar.writeValueWithoutResponse(enc.slice(i,i+20));
+      }
+    } else if(state.source==='usb' && serialWriter){
+      await serialWriter.write(payload);
+    } else {
+      log('Chưa kết nối.','err'); return;
+    }
+  }catch(err){ log('TX error: '+err.message,'err'); }
+}
+
+/* ===== Parser ===== */
+const RX_MONITOR=/\[P6-[HYSGM]\]\s+RPM=(\d+)\s+TPS=([\d.]+)%\s+ECT=(-?\d+)C\s+VBAT_HW=([\d.]+)\s+ECU=([\d.]+)/;
+const RX_DTC=/\b([PUCB]\d{4})\b\s*[-—:]?\s*(.*)$/;
+
+function onLine(line){
+  log(line,'rx');
+  const m=line.match(RX_MONITOR);
+  if(m){
+    state.rpm=+m[1]; state.tps=+m[2]; state.ect=+m[3];
+    state.vbat=+m[4]; state.ecu=+m[5];
+    const mp=MAPS[state.mode];
+    state.afr=mp.afrTarget+(Math.random()-.5)*mp.afrSwing-(state.tps/100)*0.7;
+    return;
+  }
+  if(/\bDTC\b/i.test(line) || /^\s*[PUCB]\d{4}/.test(line)){
+    const d=line.match(RX_DTC);
+    if(d && !/cleared/i.test(line)){
+      if(!state.dtc.find(x=>x.code===d[1])){
+        state.dtc.push({code:d[1],desc:(d[2]||'(chưa có mô tả)').trim(),cleared:false});
+        renderDtc();
+      }
+    }
+  }
+  if(/DTC cleared OK/i.test(line)){
+    state.dtc.forEach(x=>x.cleared=true);
+    renderDtc();
+    $('#dtcStatus').innerHTML='<span class="chip ok">Đã xóa tất cả mã lỗi</span>';
+    toast('Đã xóa mã lỗi','ok');
+  }
+  if(/No ECU session/i.test(line)){
+    $('#dtcStatus').innerHTML='<span class="chip err">Cần chạy "Đọc mã lỗi" trước</span>';
+  }
+  if(/STRICT_VERIFICATION=1/i.test(line)){
+    $('#mapStatus').innerHTML='<span class="chip err">Firmware đang chặn flash (STRICT_VERIFICATION=1)</span>';
+    toast('Firmware đang bảo vệ chặn flash','warn',4000);
+  }
+  if(/Vbat.*<.*mV/i.test(line) || /LOW_BATTERY/i.test(line)){
+    toast('Pin yếu — không thể quét','err',3500);
+  }
+  if(/Profile:/i.test(line)){
+    const mm=line.match(/Profile:\s*(\S+)/); if(mm) toast('ECU: '+mm[1],'ok');
+  }
+}
+
+/* ===== DTC ===== */
+function renderDtc(){
+  $('#dtcBadge').textContent=state.dtc.length;
+  $('#stDtcCount').textContent=state.dtc.length;
+  const el=$('#dtcList');
+  if(!state.dtc.length){
+    el.innerHTML='<div class="empty"><span class="ic">✓</span>Xe khỏe mạnh — không phát hiện lỗi nào.</div>';
+    return;
+  }
+  el.innerHTML=state.dtc.map(d=>`
+    <div class="dtc ${d.cleared?'cleared':''}">
+      <div style="min-width:0">
+        <code>${d.code}</code>
+        <div class="desc">${d.desc}</div>
+      </div>
+      <span class="chip ${d.cleared?'ok':'err'}">${d.cleared?'OK':'LỖI'}</span>
+    </div>`).join('');
+}
+
+$('#readDtcBtn').addEventListener('click',async()=>{
+  if(!state.connected){ toast('Kết nối xe trước','err'); go('home'); return; }
+  state.dtc=[]; renderDtc();
+  $('#dtcStatus').innerHTML='<span class="spinner"></span> Đang quét...';
+  await sendCommand('scan');
+  setTimeout(()=>{
+    if(!state.dtc.length){
+      $('#dtcStatus').innerHTML='<span class="chip ok">Quét xong — không phát hiện lỗi</span>';
+    } else {
+      $('#dtcStatus').innerHTML=`<span class="chip err">Phát hiện ${state.dtc.length} mã lỗi</span>`;
+    }
+  },state.source==='sim'?1400:6000);
+});
+
+$('#clearDtcBtn').addEventListener('click',async()=>{
+  if(!state.dtc.length){ toast('Chưa có mã lỗi để xóa','warn'); return; }
+  const ok=await confirmAsk('Xóa mã lỗi','Xóa toàn bộ mã lỗi ECU? (Lỗi thật sẽ báo lại khi xe chạy)');
+  if(!ok) return;
+  await sendCommand('clear');
+});
+$('#stopSesBtn').addEventListener('click',()=>sendCommand('stop'));
+
+/* ===== Console ===== */
+$('#sendCmdBtn').addEventListener('click',()=>{
+  const c=$('#cmdInput').value.trim();
+  if(c){ sendCommand(c); $('#cmdInput').value=''; }
+});
+$('#cmdInput').addEventListener('keydown',e=>{ if(e.key==='Enter') $('#sendCmdBtn').click(); });
+$('#clearConsoleBtn').addEventListener('click',()=>$('#console').innerHTML='');
+$('#monitorBtn').addEventListener('click',()=>{
+  if(!state.connected){ toast('Kết nối xe trước','err'); return; }
+  if(!state.monitoring){ state.monitoring=true; $('#monitorBtn').textContent='⏹ Dừng'; sendCommand('monitor'); }
+  else { state.monitoring=false; $('#monitorBtn').textContent='▶ Bắt đầu'; sendCommand('mstop'); }
+});
+
+function log(txt,kind=''){
+  const c=$('#console'); if(!c) return;
+  const div=document.createElement('div'); div.className=kind;
+  const ts=new Date().toLocaleTimeString();
+  div.textContent=`[${ts}] ${txt}`;
+  c.appendChild(div); c.scrollTop=c.scrollHeight;
+  while(c.children.length>400) c.firstChild.remove();
+}
+
+/* ===== SIMULATOR ===== */
+function simCommand(cmd){
+  cmd=cmd.toLowerCase().trim();
+  setTimeout(()=>{
+    if(cmd==='help'){
+      ['=== Nova S3 Pro v6.1 — Commands ===',
+       'scan / clear / stop / monitor / mstop / status / flash / help'
+      ].forEach(l=>onLine(l));
+    } else if(cmd==='status'){
+      onLine(`Vbat     : ${(state.vbat*1000).toFixed(0)||12400} mV (OK)`);
+      onLine('Heap     : 180320 B free');
+      onLine('PSRAM    : 7334400 B free');
+      onLine('State    : 0');
+      onLine('Last ECU : HONDA_VISION_2021 (conf=95%)');
+    } else if(cmd==='scan'){
+      onLine('[SCAN] Fast init OK — ECU đáp ứng');
+      onLine('[SCAN] Profile: HONDA_VISION_2021 conf=95%');
+      const n=Math.floor(Math.random()*3)+1;
+      const picked=[...DTC_BANK].sort(()=>Math.random()-.5).slice(0,n);
+      picked.forEach(d=>onLine(`DTC ${d.code} — ${d.desc}`));
+      onLine(`[SCAN] Done — ${n} DTC`);
+    } else if(cmd==='clear'){
+      onLine('[CMD] Clearing DTC...');
+      onLine('[CMD] DTC cleared OK');
+    } else if(cmd==='monitor'){
+      onLine('[CMD] Live monitor @ 500ms (mstop to stop)');
+    } else if(cmd==='mstop'){
+      onLine('[CMD] Monitor stopped');
+    } else if(cmd==='stop'){
+      onLine('[CMD] Session stopped');
+    } else if(cmd==='flash'){
+      onLine('[CMD] Flash: Map '+state.mode+' written OK (demo)');
+      $('#mapStatus').innerHTML=`<span class="chip ok">Demo OK: đã áp dụng ${state.mode}</span>`;
+    } else {
+      onLine(`[CMD] Không rõ lệnh: '${cmd}' — gõ 'help'`);
+    }
+  },150);
+}
+
+/* ===== Simulator physics ===== */
+function physicsTick(){
+  if(state.source!=='sim' || !state.connected) return;
+  const m=MAPS[state.mode];
+  const targetRpm=900+state.tps*m.rpmGain;
+  state.rpm+=(targetRpm-state.rpm)*m.smoothing+(Math.random()-.5)*40;
+  state.rpm=Math.max(0,Math.min(11500,state.rpm));
+  state.afr=m.afrTarget+(Math.random()-.5)*m.afrSwing-(state.tps/100)*0.6;
+  if(state.ect<85)state.ect+=0.12;
+  state.ect+=(Math.random()-.5)*0.15;
+  state.vbat=12.5+1.6*(state.rpm>1500?1:0)-(state.tps/100)*0.4+(Math.random()-.5)*0.05;
+  state.ecu=4.98+(Math.random()-.5)*0.02;
+}
+
+/* ===== Render ===== */
+function render(){
+  gRpm.set(state.rpm); gTps.set(state.tps); gAfr.set(state.afr);
+  $('#valEct').textContent=state.ect.toFixed(1)+' °C';
+  $('#valVbat').textContent=state.vbat.toFixed(2)+' V';
+  $('#valEcu').textContent=state.ecu.toFixed(2)+' V';
+  $('#stVbat').textContent=state.vbat.toFixed(2)+' V';
+  state.rpmMax=Math.max(state.rpmMax,state.rpm);
+  $('#valRpmMax').textContent=Math.round(state.rpmMax);
+  if(state.connected){
+    const s=Math.floor((Date.now()-state.sessionStart)/1000);
+    $('#stUptime').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+  }
+  const afrPct=Math.max(0,Math.min(100,(state.afr-10)/10*100));
+  $('#afrNeedle').style.left=afrPct+'%';
+}
+
+setInterval(physicsTick,100);
+setInterval(render,120);
+
+/* ===== Capability check ===== */
+function checkCaps(){
+  const hasBle=('bluetooth' in navigator);
+  const hasUsb=('serial' in navigator);
+  $('#supBle').innerHTML=hasBle?'<span class="chip ok">Có</span>':'<span class="chip err">Không</span>';
+  $('#supUsb').innerHTML=hasUsb?'<span class="chip ok">Có</span>':'<span class="chip err">Không</span>';
+  if(!hasBle && !hasUsb){
+    toast('Trình duyệt này không hỗ trợ BLE/USB. Chế độ Demo vẫn dùng được.','warn',5000);
+    // Auto-fallback to sim
+    const simBtn=[...$$('#srcToggle button')].find(b=>b.dataset.src==='sim');
+    $$('#srcToggle button').forEach(b=>b.classList.remove('active'));
+    simBtn.classList.add('active'); state.source='sim';
+    $('#connectLabel').textContent='Bắt đầu Demo';
+    $('#connectIcon').textContent='🧪';
+  } else if(!hasBle){
+    // Prefer USB if no BLE
+    const usbBtn=[...$$('#srcToggle button')].find(b=>b.dataset.src==='usb');
+    $$('#srcToggle button').forEach(b=>b.classList.remove('active'));
+    usbBtn.classList.add('active'); state.source='usb';
+    $('#connectLabel').textContent='Kết nối USB';
+    $('#connectIcon').textContent='🔌';
+    $('#connText').textContent='USB · chưa kết nối';
+  }
+}
+
+/* ===== Init ===== */
+renderDtc();
+checkCaps();
+log('Nova S3 Web App sẵn sàng.','sys');
+log('Chọn nguồn kết nối (Bluetooth / USB / Demo) rồi bấm nút ghép nối.','sys');
+
+// Expose go() for inline onclick
+window.go=go;
+</script>
+</body>
+</html>

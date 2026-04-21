@@ -1,0 +1,46 @@
+# PlatformIO build artifacts
+04_FIRMWARE_SRC/.pio/
+04_FIRMWARE_SRC/.vscode/
+**/.pio/
+**/.pioenvs/
+**/.piolibdeps/
+
+# Secrets -- NEVER commit
+tools/.github_token
+tools/.firebase_secret
+tools/nova-s3-admin.json
+tools/*.pem
+tools/*.p12
+**/service-account*.json
+
+# Large archives & backups
+NOVA_S3_ARCHIVES/
+**/*.zip
+**/*.7z
+
+# OS / editor
+Thumbs.db
+.DS_Store
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# Firmware binaries (uploaded to GitHub Releases instead)
+**/firmware.bin
+**/firmware.elf
+**/firmware.map
+**/bootloader.bin
+**/partitions.bin
+
+# Logs
+*.log

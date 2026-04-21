@@ -1,0 +1,11 @@
+# Nova S3 Pro v6.3+ -- OTA-ready layout (16MB flash ESP32-S3)
+# Two app slots 2MB each (ota_0 / ota_1) + otadata + LittleFS ~12MB.
+# NOTE: upgrading from v6.2 to v6.3 requires a one-time USB reflash of
+#       firmware + LittleFS (spiffs offset moves 0x210000 -> 0x410000).
+#       After that, all updates go through BLE OTA from the webapp.
+# Name,    Type, SubType, Offset,    Size,     Flags
+nvs,       data, nvs,     0x9000,    0x5000,
+otadata,   data, ota,     0xe000,    0x2000,
+app0,      app,  ota_0,   0x10000,   0x200000,
+app1,      app,  ota_1,   0x210000,  0x200000,
+spiffs,    data, spiffs,  0x410000,  0xBF0000,

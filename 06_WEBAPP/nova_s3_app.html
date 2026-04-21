@@ -1,0 +1,1112 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07080c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Nova S3 — F1 Dashboard</title>
+
+<!-- Firebase compat SDK (pin version) -->
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-storage-compat.js"></script>
+
+<style>
+:root{
+  --bg0:#07080c;
+  --bg1:#0e1016;
+  --bg2:#14171f;
+  --carbon:
+    repeating-linear-gradient(45deg,#0d1016 0 2px,#0a0c12 2px 4px),
+    repeating-linear-gradient(-45deg,rgba(255,255,255,.02) 0 2px,transparent 2px 4px);
+  --stroke:rgba(255,255,255,.08);
+  --stroke2:rgba(255,255,255,.14);
+  --glass:rgba(18,20,28,.78);
+
+  --f1-red:#ff1e2d;
+  --f1-red-dk:#b00010;
+  --f1-yel:#ffd60a;
+  --f1-yel-dk:#b88b00;
+  --f1-blu:#0aefff;
+  --f1-blu-dk:#007c99;
+  --f1-grn:#00ff88;
+
+  --text:#f2f6ff;
+  --muted:#9aa3b8;
+  --muted2:#646b7d;
+
+  --safe-top:env(safe-area-inset-top,0);
+  --safe-bot:env(safe-area-inset-bottom,0);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{
+  height:100%;
+  font-family:"Rajdhani","Segoe UI",-apple-system,Roboto,system-ui,sans-serif;
+  color:var(--text);background:var(--bg0);overflow-x:hidden;overscroll-behavior:none;
+  -webkit-font-smoothing:antialiased;
+}
+body{
+  background:
+    radial-gradient(900px 500px at 50% -10%,rgba(255,30,45,.18),transparent 60%),
+    radial-gradient(700px 400px at 110% 40%,rgba(10,239,255,.10),transparent 60%),
+    radial-gradient(700px 500px at -10% 80%,rgba(255,214,10,.10),transparent 60%),
+    var(--bg0);
+  min-height:100dvh;
+  padding-bottom:calc(118px + var(--safe-bot));
+}
+.app{max-width:520px;margin:0 auto;padding:calc(10px + var(--safe-top)) 12px 12px}
+
+/* ============= TOP BAR ============= */
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:10px 12px;border-radius:14px;
+  background:var(--glass);backdrop-filter:blur(14px);
+  border:1px solid var(--stroke);
+  box-shadow:0 4px 20px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.04);
+  position:relative;overflow:hidden;
+}
+.topbar::before{
+  content:"";position:absolute;left:0;top:0;bottom:0;width:3px;
+  background:linear-gradient(180deg,var(--f1-red),var(--f1-yel) 50%,var(--f1-blu));
+}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand-mark{
+  width:34px;height:34px;border-radius:9px;flex-shrink:0;
+  background:conic-gradient(from 200deg,var(--f1-red),var(--f1-yel),var(--f1-blu),var(--f1-red));
+  position:relative;display:grid;place-items:center;
+  box-shadow:0 0 18px rgba(255,30,45,.35);
+}
+.brand-mark::after{
+  content:"S3";color:#07080c;font-weight:900;font-size:13px;letter-spacing:-.5px;
+  background:#07080c;width:26px;height:26px;border-radius:7px;display:grid;place-items:center;
+  color:var(--text);
+}
+.brand h1{font-size:14px;font-weight:800;letter-spacing:2.5px;text-transform:uppercase;white-space:nowrap}
+.brand small{display:block;font-size:10px;color:var(--muted);letter-spacing:2px;font-weight:600}
+
+.ble-btn{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:9px 13px;border-radius:999px;border:1px solid var(--stroke2);
+  background:linear-gradient(180deg,#1a1d28,#10131b);
+  color:var(--text);font-weight:700;font-size:12px;letter-spacing:.5px;cursor:pointer;
+  transition:all .15s;user-select:none;
+}
+.ble-btn:active{transform:scale(.96)}
+.ble-btn.on{
+  background:linear-gradient(180deg,rgba(0,255,136,.15),rgba(0,255,136,.04));
+  border-color:rgba(0,255,136,.4);color:var(--f1-grn);
+  box-shadow:0 0 16px rgba(0,255,136,.25);
+}
+.ble-btn.busy{opacity:.6;pointer-events:none}
+.ble-dot{width:8px;height:8px;border-radius:50%;background:var(--muted2);box-shadow:0 0 6px currentColor}
+.ble-btn.on .ble-dot{background:var(--f1-grn);color:var(--f1-grn);animation:pulse 1.4s infinite}
+@keyframes pulse{50%{opacity:.45;transform:scale(.8)}}
+
+/* ============= GAUGE ROW ============= */
+.gauges{
+  display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;
+}
+.gauge{
+  background:var(--glass);backdrop-filter:blur(14px);
+  border:1px solid var(--stroke);border-radius:16px;
+  padding:12px 10px 10px;position:relative;overflow:hidden;
+  box-shadow:0 4px 18px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.04);
+}
+.gauge::before{
+  content:"";position:absolute;top:0;left:10%;right:10%;height:2px;
+  background:linear-gradient(90deg,transparent,currentColor,transparent);opacity:.5;
+}
+.gauge.rpm{grid-column:1/-1;color:var(--f1-red)}
+.gauge.tps{color:var(--f1-yel)}
+.gauge.afr{color:var(--f1-blu)}
+.gauge svg{width:100%;display:block;filter:drop-shadow(0 0 10px currentColor);max-height:170px}
+.gauge.rpm svg{max-height:200px}
+.gauge .label{
+  position:absolute;top:10px;left:12px;
+  font-size:10px;letter-spacing:3px;font-weight:800;color:var(--muted);
+  text-transform:uppercase;
+}
+.gauge .unit{
+  position:absolute;top:10px;right:12px;
+  font-size:10px;letter-spacing:2px;font-weight:700;color:var(--muted);
+}
+.gauge .value{
+  position:absolute;left:0;right:0;bottom:14px;text-align:center;
+  font-family:"Rajdhani","SF Mono",Consolas,monospace;
+  font-weight:800;letter-spacing:-1px;font-variant-numeric:tabular-nums;
+  font-size:30px;color:currentColor;
+  text-shadow:0 0 14px currentColor;
+}
+.gauge.rpm .value{font-size:46px}
+.gauge .sub{font-size:11px;font-weight:600;color:var(--muted);letter-spacing:1.5px;display:block}
+
+/* ============= TILES ============= */
+.tiles{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px;
+}
+.tile{
+  background:var(--glass);backdrop-filter:blur(10px);
+  border:1px solid var(--stroke);border-radius:12px;
+  padding:9px 8px;text-align:center;position:relative;overflow:hidden;
+}
+.tile::before{
+  content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--f1-blu);opacity:.7;
+}
+.tile.warn::before{background:var(--f1-yel)}
+.tile.err::before{background:var(--f1-red)}
+.tile .k{font-size:9px;letter-spacing:1.5px;color:var(--muted);font-weight:700;text-transform:uppercase}
+.tile .v{font-size:16px;font-weight:800;font-family:"Rajdhani",monospace;font-variant-numeric:tabular-nums;letter-spacing:-.5px;margin-top:2px;display:block}
+.tile .s{font-size:9px;color:var(--muted2);font-weight:600;display:block;margin-top:-2px}
+
+/* ============= CARDS ============= */
+.card{
+  background:var(--glass);backdrop-filter:blur(14px);
+  border:1px solid var(--stroke);border-radius:14px;padding:12px;margin-top:10px;
+  box-shadow:0 4px 14px rgba(0,0,0,.3);
+}
+.card h2{
+  font-size:11px;letter-spacing:2.5px;color:var(--text);text-transform:uppercase;
+  font-weight:800;margin-bottom:10px;display:flex;align-items:center;gap:8px;justify-content:space-between;
+}
+.card h2 .ttl{display:flex;align-items:center;gap:8px}
+.card h2 .ttl::before{
+  content:"";width:4px;height:14px;border-radius:2px;
+  background:linear-gradient(180deg,var(--f1-red),var(--f1-yel));
+}
+.badge{
+  display:inline-block;min-width:22px;padding:1px 8px;border-radius:999px;
+  background:rgba(255,30,45,.18);color:var(--f1-red);border:1px solid rgba(255,30,45,.35);
+  font-weight:800;font-size:11px;text-align:center;letter-spacing:.5px;
+}
+.badge.ok{background:rgba(0,255,136,.15);color:var(--f1-grn);border-color:rgba(0,255,136,.35)}
+
+/* ============= BUTTONS ============= */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  min-height:40px;padding:0 14px;border:1px solid var(--stroke2);
+  border-radius:11px;font-weight:800;font-size:12px;letter-spacing:1.3px;text-transform:uppercase;
+  color:var(--text);background:linear-gradient(180deg,#1d2230,#12151e);cursor:pointer;
+  transition:transform .1s,box-shadow .2s;font-family:inherit;
+}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.blu{background:linear-gradient(180deg,#0aefff,#007c99);border-color:rgba(10,239,255,.45);color:#001218;
+  box-shadow:0 4px 14px rgba(10,239,255,.25)}
+.btn.yel{background:linear-gradient(180deg,#ffd60a,#b88b00);border-color:rgba(255,214,10,.5);color:#1a1100;
+  box-shadow:0 4px 14px rgba(255,214,10,.25)}
+.btn.red{background:linear-gradient(180deg,#ff1e2d,#b00010);border-color:rgba(255,30,45,.55);color:#fff;
+  box-shadow:0 4px 14px rgba(255,30,45,.3)}
+.btn.grn{background:linear-gradient(180deg,#00ff88,#008f4d);border-color:rgba(0,255,136,.5);color:#001a10;
+  box-shadow:0 4px 14px rgba(0,255,136,.28)}
+.btn.ghost{background:transparent}
+.btn.sm{min-height:34px;padding:0 11px;font-size:11px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row .btn{flex:1;min-width:0}
+.hint{font-size:11px;color:var(--muted);line-height:1.5;margin-top:8px}
+
+/* ============= DTC LIST ============= */
+.dtc-list{max-height:220px;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.dtc{
+  display:flex;justify-content:space-between;align-items:center;gap:10px;
+  padding:9px 11px;border-radius:10px;
+  background:rgba(255,30,45,.06);border:1px solid rgba(255,30,45,.25);
+}
+.dtc.cleared{background:rgba(0,255,136,.05);border-color:rgba(0,255,136,.25);opacity:.7}
+.dtc code{font-family:"Rajdhani",monospace;font-size:15px;font-weight:800;color:var(--f1-red);letter-spacing:.5px}
+.dtc.cleared code{color:var(--f1-grn)}
+.dtc .d{font-size:11px;color:var(--muted);line-height:1.4;margin-top:2px}
+.empty{
+  padding:16px;text-align:center;color:var(--muted);font-size:12px;
+  border:1px dashed var(--stroke2);border-radius:10px;
+}
+
+/* ============= FIRMWARE OTA ============= */
+.fw-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.fw-cell{
+  padding:9px 11px;border-radius:10px;background:rgba(10,239,255,.06);
+  border:1px solid rgba(10,239,255,.2);
+}
+.fw-cell .k{font-size:9px;letter-spacing:1.5px;color:var(--muted);font-weight:700}
+.fw-cell .v{font-size:14px;font-weight:800;font-family:"Rajdhani",monospace;color:var(--f1-blu);margin-top:3px}
+.progress{
+  height:6px;background:rgba(255,255,255,.06);border-radius:3px;overflow:hidden;margin-top:8px;
+  border:1px solid var(--stroke);
+}
+.progress > i{
+  display:block;height:100%;width:0%;
+  background:linear-gradient(90deg,var(--f1-yel),var(--f1-red));
+  transition:width .15s;
+  box-shadow:0 0 10px var(--f1-yel);
+}
+.fw-status{font-size:11px;color:var(--muted);margin-top:8px;min-height:16px;line-height:1.5}
+
+/* ============= APPLY BAR (sticky bottom) ============= */
+.applybar{
+  position:fixed;left:0;right:0;bottom:0;z-index:50;
+  padding:10px 10px calc(10px + var(--safe-bot));
+  background:linear-gradient(180deg,rgba(7,8,12,.6),rgba(7,8,12,.95) 40%);
+  backdrop-filter:blur(16px);
+  border-top:1px solid var(--stroke);
+}
+.modes{
+  display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:6px;
+  max-width:520px;margin:0 auto;
+}
+.mode{
+  position:relative;padding:10px 6px;border-radius:11px;
+  background:linear-gradient(180deg,#1a1d28,#10131b);
+  border:1px solid var(--stroke2);cursor:pointer;
+  text-align:center;transition:all .15s;overflow:hidden;font-family:inherit;color:inherit;
+}
+.mode:active{transform:scale(.97)}
+.mode .mtop{font-size:9px;letter-spacing:2px;color:var(--muted);font-weight:700}
+.mode .mname{font-size:15px;font-weight:900;letter-spacing:1.5px;margin-top:2px;text-transform:uppercase}
+.mode.eco .mname{color:var(--f1-grn)}
+.mode.nrm .mname{color:var(--f1-blu)}
+.mode.spt .mname{color:var(--f1-red)}
+.mode.active{border-width:2px;background:linear-gradient(180deg,#232838,#151a28)}
+.mode.active.eco{border-color:var(--f1-grn);box-shadow:0 0 14px rgba(0,255,136,.3)}
+.mode.active.nrm{border-color:var(--f1-blu);box-shadow:0 0 14px rgba(10,239,255,.3)}
+.mode.active.spt{border-color:var(--f1-red);box-shadow:0 0 14px rgba(255,30,45,.3)}
+.mode::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(45deg,transparent 60%,rgba(255,255,255,.04));
+}
+.apply{
+  padding:0 16px;min-height:58px;border:0;border-radius:13px;cursor:pointer;
+  background:linear-gradient(180deg,var(--f1-yel),var(--f1-yel-dk));
+  color:#1a1100;font-weight:900;letter-spacing:1.5px;font-size:12px;text-transform:uppercase;
+  box-shadow:0 4px 18px rgba(255,214,10,.35), inset 0 1px 0 rgba(255,255,255,.4);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  font-family:inherit;
+}
+.apply:active{transform:scale(.96)}
+.apply:disabled{opacity:.45;filter:grayscale(.5)}
+.apply .alabel{font-size:10px;letter-spacing:2px}
+
+/* ============= TOASTS + MODAL ============= */
+.toasts{position:fixed;top:calc(10px + var(--safe-top));left:50%;transform:translateX(-50%);z-index:200;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.toast{
+  padding:9px 14px;border-radius:10px;font-size:12px;font-weight:700;
+  background:var(--glass);border:1px solid var(--stroke2);color:var(--text);
+  backdrop-filter:blur(14px);box-shadow:0 6px 16px rgba(0,0,0,.4);
+  max-width:90vw;text-align:center;animation:ti .3s;
+}
+@keyframes ti{from{opacity:0;transform:translateY(-8px)}}
+.toast.ok{border-color:rgba(0,255,136,.5);color:var(--f1-grn)}
+.toast.err{border-color:rgba(255,30,45,.5);color:var(--f1-red)}
+.toast.warn{border-color:rgba(255,214,10,.5);color:var(--f1-yel)}
+
+.modal-bg{
+  position:fixed;inset:0;z-index:300;display:none;align-items:center;justify-content:center;
+  background:rgba(0,0,0,.65);backdrop-filter:blur(6px);padding:16px;
+}
+.modal-bg.open{display:flex}
+.modal{
+  background:var(--bg1);border:1px solid var(--stroke2);border-radius:16px;
+  padding:18px;max-width:340px;width:100%;box-shadow:0 12px 36px rgba(0,0,0,.7);
+}
+.modal h3{font-size:14px;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px}
+.modal p{font-size:13px;color:var(--muted);line-height:1.55;margin-bottom:14px}
+
+.spinner{
+  width:13px;height:13px;border-radius:50%;
+  border:2px solid rgba(255,255,255,.22);border-top-color:#fff;
+  animation:spin .8s linear infinite;display:inline-block;vertical-align:-2px;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ============= helpers ============= */
+.mt6{margin-top:6px}.mt10{margin-top:10px}.mt14{margin-top:14px}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark"></div>
+      <div>
+        <h1>NOVA S3</h1>
+        <small>F1 · ECU DASHBOARD</small>
+      </div>
+    </div>
+    <button id="bleBtn" class="ble-btn">
+      <span class="ble-dot"></span>
+      <span id="bleLbl">KẾT NỐI</span>
+    </button>
+  </header>
+
+  <!-- GAUGES -->
+  <section class="gauges">
+    <div class="gauge rpm" id="gRpm">
+      <span class="label">RPM</span><span class="unit">×1000</span>
+    </div>
+    <div class="gauge tps" id="gTps">
+      <span class="label">THROTTLE</span><span class="unit">%</span>
+    </div>
+    <div class="gauge afr" id="gAfr">
+      <span class="label">AFR</span><span class="unit">λ</span>
+    </div>
+  </section>
+
+  <!-- LIVE DATA TILES -->
+  <section class="tiles">
+    <div class="tile" id="tEct"><span class="k">ECT</span><span class="v" id="vEct">—</span><span class="s">°C</span></div>
+    <div class="tile" id="tVbat"><span class="k">BAT</span><span class="v" id="vVbat">—</span><span class="s">V</span></div>
+    <div class="tile"><span class="k">ECU</span><span class="v" id="vEcu">—</span><span class="s">V</span></div>
+    <div class="tile"><span class="k">MAX RPM</span><span class="v" id="vMax">0</span><span class="s">peak</span></div>
+  </section>
+
+  <!-- LIVE STREAM STATUS -->
+  <div class="card" style="padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px">
+    <div>
+      <div style="font-size:10px;letter-spacing:2px;color:var(--muted);font-weight:700">LIVE DATA</div>
+      <div id="liveStat" style="font-size:13px;font-weight:800;margin-top:2px">Chưa kết nối</div>
+    </div>
+    <div style="text-align:right">
+      <div style="font-size:10px;letter-spacing:2px;color:var(--muted);font-weight:700">PHIÊN</div>
+      <div id="sessUp" style="font-size:13px;font-weight:800;font-family:'Rajdhani',monospace">00:00</div>
+    </div>
+  </div>
+
+  <!-- DTC -->
+  <div class="card">
+    <h2>
+      <span class="ttl">Mã lỗi DTC</span>
+      <span class="badge" id="dtcBadge">0</span>
+    </h2>
+    <div class="row">
+      <button class="btn blu sm" id="btnRead">Đọc</button>
+      <button class="btn red sm" id="btnClear">Xóa</button>
+      <button class="btn ghost sm" id="btnStop">Dừng</button>
+    </div>
+    <div class="dtc-list mt10" id="dtcList">
+      <div class="empty">Chưa quét — bấm "Đọc" để kiểm tra.</div>
+    </div>
+    <div id="dtcStatus" class="hint"></div>
+  </div>
+
+  <!-- FIRMWARE OTA -->
+  <div class="card">
+    <h2>
+      <span class="ttl">Firmware OTA</span>
+      <span style="font-size:10px;color:var(--muted);letter-spacing:1.5px">Wi-Fi / 4G · 5G</span>
+    </h2>
+    <div class="fw-row">
+      <div class="fw-cell">
+        <div class="k">HIỆN TẠI</div>
+        <div class="v" id="fwCur">—</div>
+      </div>
+      <div class="fw-cell">
+        <div class="k">MỚI NHẤT</div>
+        <div class="v" id="fwNew">—</div>
+      </div>
+    </div>
+    <div class="row">
+      <button class="btn ghost sm" id="btnFwCheck">Kiểm tra</button>
+      <button class="btn yel sm" id="btnFwUpdate" disabled>Cập nhật qua BLE</button>
+    </div>
+    <div class="progress"><i id="fwBar"></i></div>
+    <div class="fw-status" id="fwStatus">Chưa kiểm tra.</div>
+  </div>
+
+  <!-- INFO FOOTER -->
+  <div style="text-align:center;color:var(--muted2);font-size:10px;letter-spacing:2px;margin-top:14px;padding-bottom:10px">
+    NOVA S3 · WEB v7.0 · BLE NUS · FIREBASE RTDB
+  </div>
+</div>
+
+<!-- STICKY APPLY BAR -->
+<nav class="applybar">
+  <div class="modes">
+    <button class="mode eco" data-mode="ECO" type="button">
+      <div class="mtop">−15% xăng</div>
+      <div class="mname">ECO</div>
+    </button>
+    <button class="mode nrm active" data-mode="NORMAL" type="button">
+      <div class="mtop">Mặc định</div>
+      <div class="mname">NORMAL</div>
+    </button>
+    <button class="mode spt" data-mode="SPORT" type="button">
+      <div class="mtop">+12% công suất</div>
+      <div class="mname">SPORT</div>
+    </button>
+    <button class="apply" id="applyBtn" type="button">
+      <span>⚡</span>
+      <span class="alabel">ÁP DỤNG</span>
+    </button>
+  </div>
+</nav>
+
+<!-- TOASTS -->
+<div class="toasts" id="toasts"></div>
+
+<!-- MODAL -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h3 id="modalTitle">Xác nhận</h3>
+    <p id="modalBody">—</p>
+    <div class="row">
+      <button class="btn ghost" id="modalNo">Hủy</button>
+      <button class="btn red" id="modalYes">Đồng ý</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ================= NOVA S3 — F1 Dashboard =================
+ * Single-page, BLE-only (Nordic UART), Firebase RTDB + Storage for
+ * telemetry & OTA firmware. Throttled writes to save battery/4G.
+ * ========================================================== */
+
+const $=s=>document.querySelector(s);
+const $$=s=>document.querySelectorAll(s);
+
+/* ---------- Firebase ---------- */
+const FB_CFG={
+  apiKey:"AIzaSyBa6rGCfQGx3SnvQr6D9NtnN3J9x-teL_Y",
+  authDomain:"nova-s3.firebaseapp.com",
+  databaseURL:"https://nova-s3-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId:"nova-s3",
+  storageBucket:"nova-s3.firebasestorage.app",
+  messagingSenderId:"388592232229",
+  appId:"1:388592232229:web:feb777bf3ee75dd492dccc",
+  measurementId:"G-4G0T5B6BXC"
+};
+let fbApp=null, fbDb=null, fbStore=null, fbOk=false;
+try{
+  fbApp=firebase.initializeApp(FB_CFG);
+  fbDb=firebase.database();
+  fbStore=firebase.storage();
+  fbOk=true;
+}catch(e){ console.warn('Firebase init failed:',e); }
+
+/* ---------- BLE (Nordic UART) ---------- */
+const NUS_SERVICE='6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+const NUS_TX     ='6e400002-b5a3-f393-e0a9-e50e24dcca9e'; // phone → ESP32
+const NUS_RX     ='6e400003-b5a3-f393-e0a9-e50e24dcca9e'; // ESP32 → phone
+
+/* ---------- State ---------- */
+const APP_VER='7.0.0';
+const state={
+  connected:false, deviceName:'', deviceId:'',
+  rpm:0, tps:0, afr:0, ect:0, vbat:0, ecu:0,
+  rpmMax:0, mode:'NORMAL',
+  sessionStart:0, lastPacket:0,
+  dtc:[], monitoring:false,
+  fwCur:null, fwLatest:null,
+  otaRunning:false,
+};
+
+const MAPS={
+  ECO:{cmd:'mode_eco',label:'ECO'},
+  NORMAL:{cmd:'mode_normal',label:'NORMAL'},
+  SPORT:{cmd:'mode_sport',label:'SPORT'}
+};
+
+/* ---------- Toast / Modal ---------- */
+function toast(msg,kind='',ms=2500){
+  const t=document.createElement('div');
+  t.className='toast '+kind;t.textContent=msg;
+  $('#toasts').appendChild(t);
+  setTimeout(()=>{t.style.transition='opacity .25s';t.style.opacity='0';setTimeout(()=>t.remove(),260)},ms);
+}
+function ask(title,body){
+  return new Promise(res=>{
+    $('#modalTitle').textContent=title;$('#modalBody').textContent=body;
+    $('#modalBg').classList.add('open');
+    const yes=()=>{done();res(true)}, no=()=>{done();res(false)};
+    function done(){$('#modalBg').classList.remove('open');
+      $('#modalYes').removeEventListener('click',yes);
+      $('#modalNo').removeEventListener('click',no);}
+    $('#modalYes').addEventListener('click',yes);
+    $('#modalNo').addEventListener('click',no);
+  });
+}
+
+/* ====================================================
+ *  BLE LAYER
+ * ==================================================== */
+let bleDev=null, bleTx=null, bleRx=null;
+const bleDec=new TextDecoder();
+let bleBuf='';
+
+async function bleConnect(){
+  if(!('bluetooth' in navigator)){
+    toast('Trình duyệt không hỗ trợ Bluetooth Web. Dùng Chrome/Edge trên Android.','err',4000);
+    return;
+  }
+  try{
+    setBleBusy('Đang quét...');
+    bleDev=await navigator.bluetooth.requestDevice({
+      filters:[{namePrefix:'Nova'},{services:[NUS_SERVICE]}],
+      optionalServices:[NUS_SERVICE]
+    });
+    bleDev.addEventListener('gattserverdisconnected',onBleDrop);
+    const srv=await bleDev.gatt.connect();
+    const s=await srv.getPrimaryService(NUS_SERVICE);
+    bleTx=await s.getCharacteristic(NUS_TX);
+    bleRx=await s.getCharacteristic(NUS_RX);
+    await bleRx.startNotifications();
+    bleRx.addEventListener('characteristicvaluechanged',onBleData);
+
+    state.connected=true;
+    state.deviceName=bleDev.name||'Nova-S3';
+    state.deviceId=state.deviceName.replace(/[^A-Za-z0-9_-]/g,'_');
+    state.sessionStart=Date.now();
+
+    setBleOn(state.deviceName);
+    toast('Đã kết nối '+state.deviceName,'ok');
+
+    // Start live stream + attach Firebase binding
+    setTimeout(()=>sendCmd('monitor'),400);
+    fbAttach();
+    fwCheck();
+  }catch(err){
+    setBleBusy(null);
+    toast('Ghép nối thất bại: '+err.message,'err',3500);
+    console.error(err);
+  }
+}
+
+async function bleDisconnect(manual){
+  state.connected=false;state.monitoring=false;
+  try{ if(bleRx){ try{await bleRx.stopNotifications()}catch(e){} } }catch(e){}
+  try{ if(bleDev&&bleDev.gatt.connected) bleDev.gatt.disconnect() }catch(e){}
+  bleTx=null;bleRx=null;bleDev=null;
+  setBleOff();
+  fbDetach();
+  if(manual) toast('Đã ngắt kết nối','');
+}
+
+function onBleDrop(){
+  toast('Mất kết nối Bluetooth','err');
+  bleDisconnect(false);
+}
+
+function onBleData(ev){
+  const txt=bleDec.decode(ev.target.value);
+  bleBuf+=txt;
+  let i;
+  while((i=bleBuf.indexOf('\n'))>=0){
+    const line=bleBuf.slice(0,i).replace(/\r/g,'').trim();
+    bleBuf=bleBuf.slice(i+1);
+    if(line) onLine(line);
+  }
+  // OTA ack binary: not line-based; if we see "OTA_ACK:n" we handle
+}
+
+async function sendCmd(cmd){
+  if(!bleTx){ return; }
+  try{
+    const enc=new TextEncoder().encode(cmd+'\n');
+    // NUS MTU default 20B → split
+    for(let i=0;i<enc.length;i+=20){
+      await bleTx.writeValueWithoutResponse(enc.slice(i,i+20));
+    }
+  }catch(e){ console.warn('sendCmd',e); }
+}
+
+async function sendRaw(bytes){
+  if(!bleTx) return;
+  for(let i=0;i<bytes.length;i+=20){
+    await bleTx.writeValueWithoutResponse(bytes.slice(i,i+20));
+  }
+}
+
+function setBleBusy(lbl){
+  const b=$('#bleBtn');b.classList.add('busy');b.classList.remove('on');
+  $('#bleLbl').innerHTML='<span class="spinner"></span> '+lbl;
+}
+function setBleOn(name){
+  const b=$('#bleBtn');b.classList.remove('busy');b.classList.add('on');
+  $('#bleLbl').textContent=name;
+  $('#liveStat').textContent='Đang nhận dữ liệu…';
+}
+function setBleOff(){
+  const b=$('#bleBtn');b.classList.remove('busy','on');
+  $('#bleLbl').textContent='KẾT NỐI';
+  $('#liveStat').textContent='Chưa kết nối';
+}
+
+$('#bleBtn').addEventListener('click',()=>{
+  if(state.connected) bleDisconnect(true);
+  else bleConnect();
+});
+
+/* ====================================================
+ *  LINE PARSER (P6 packets from firmware)
+ * ==================================================== */
+const RX_MON=/RPM=(\d+)\s+TPS=([\d.]+)%?\s+ECT=(-?\d+)C?\s+VBAT_HW=([\d.]+)\s+ECU=([\d.]+)/;
+const RX_AFR=/AFR=([\d.]+)/;
+const RX_DTC=/\b([PUCB]\d{4})\b\s*[-—:]?\s*(.*)$/;
+const RX_VER=/(?:Firmware|FW|Version)\s*[:=]?\s*v?(\d+\.\d+\.\d+)/i;
+const RX_OTA=/^OTA_(ACK|DONE|ERR)(?::(\S+))?/;
+
+function onLine(line){
+  state.lastPacket=Date.now();
+  const m=line.match(RX_MON);
+  if(m){
+    state.rpm=+m[1]|0;
+    state.tps=+m[2];
+    state.ect=+m[3];
+    state.vbat=+m[4];
+    state.ecu=+m[5];
+    const ma=line.match(RX_AFR);
+    if(ma) state.afr=+ma[1];
+    state.rpmMax=Math.max(state.rpmMax,state.rpm);
+    $('#liveStat').textContent='Live · '+state.rpm+' RPM';
+    fbPushLive();
+    return;
+  }
+  if(/\bDTC\b/i.test(line)||/^\s*[PUCB]\d{4}/.test(line)){
+    const d=line.match(RX_DTC);
+    if(d && !/cleared/i.test(line)){
+      if(!state.dtc.find(x=>x.code===d[1])){
+        state.dtc.push({code:d[1],desc:(d[2]||'(chưa có mô tả)').trim(),cleared:false});
+        renderDtc();
+        fbPushDtc();
+      }
+    }
+  }
+  if(/DTC cleared OK/i.test(line)){
+    state.dtc.forEach(x=>x.cleared=true);
+    renderDtc();
+    toast('Đã xóa mã lỗi','ok');
+    fbPushDtc();
+  }
+  const mv=line.match(RX_VER);
+  if(mv){ state.fwCur=mv[1]; $('#fwCur').textContent='v'+state.fwCur; updateFwButton(); }
+  const mo=line.match(RX_OTA);
+  if(mo){ otaOnAck(mo[1],mo[2]); }
+  if(/Profile:/i.test(line)){
+    const mm=line.match(/Profile:\s*(\S+)/);if(mm)toast('ECU: '+mm[1],'ok');
+  }
+}
+
+/* ====================================================
+ *  F1 GAUGES (canvas-free, SVG)
+ * ==================================================== */
+function makeGauge(hostId,{min,max,redFrom,greenFrom,greenTo,decimals,scale,accent}){
+  const host=document.getElementById(hostId);
+  const svgNS='http://www.w3.org/2000/svg';
+  const svg=document.createElementNS(svgNS,'svg');
+  svg.setAttribute('viewBox','0 0 220 150');
+  svg.setAttribute('preserveAspectRatio','xMidYMid meet');
+  // track
+  const track=document.createElementNS(svgNS,'path');
+  track.setAttribute('d','M22 128 A88 88 0 0 1 198 128');
+  track.setAttribute('fill','none');track.setAttribute('stroke','rgba(255,255,255,0.06)');
+  track.setAttribute('stroke-width','10');track.setAttribute('stroke-linecap','round');
+  svg.appendChild(track);
+  // colored zones
+  function arcSeg(pFrom,pTo,color,width=10){
+    const a0=Math.PI+pFrom*Math.PI, a1=Math.PI+pTo*Math.PI;
+    const x0=110+88*Math.cos(a0), y0=128+88*Math.sin(a0);
+    const x1=110+88*Math.cos(a1), y1=128+88*Math.sin(a1);
+    const large=(pTo-pFrom)>0.5?1:0;
+    const p=document.createElementNS(svgNS,'path');
+    p.setAttribute('d',`M${x0} ${y0} A88 88 0 0 ${large} 1 ${x1} ${y1}`);
+    p.setAttribute('fill','none');p.setAttribute('stroke',color);
+    p.setAttribute('stroke-width',width);p.setAttribute('stroke-linecap','round');
+    return p;
+  }
+  // zones (0..1 along arc)
+  const rFrom=(redFrom-min)/(max-min);
+  if(greenFrom!=null && greenTo!=null){
+    const gF=(greenFrom-min)/(max-min), gT=(greenTo-min)/(max-min);
+    svg.appendChild(arcSeg(gF,gT,'rgba(0,255,136,.35)',6));
+  }
+  if(rFrom<1) svg.appendChild(arcSeg(rFrom,1,'rgba(255,30,45,.55)',6));
+  // tick marks
+  for(let i=0;i<=10;i++){
+    const t=i/10, a=Math.PI+t*Math.PI;
+    const r1=78,r2=(i%5===0)?66:72;
+    const x1=110+r1*Math.cos(a), y1=128+r1*Math.sin(a);
+    const x2=110+r2*Math.cos(a), y2=128+r2*Math.sin(a);
+    const ln=document.createElementNS(svgNS,'line');
+    ln.setAttribute('x1',x1);ln.setAttribute('y1',y1);
+    ln.setAttribute('x2',x2);ln.setAttribute('y2',y2);
+    ln.setAttribute('stroke',i%5===0?'rgba(255,255,255,.45)':'rgba(255,255,255,.18)');
+    ln.setAttribute('stroke-width',i%5===0?1.6:1);
+    svg.appendChild(ln);
+  }
+  // active arc
+  const arc=document.createElementNS(svgNS,'path');
+  arc.setAttribute('d','M22 128 A88 88 0 0 1 198 128');
+  arc.setAttribute('fill','none');arc.setAttribute('stroke',accent);
+  arc.setAttribute('stroke-width','10');arc.setAttribute('stroke-linecap','round');
+  arc.setAttribute('stroke-dasharray','277');arc.setAttribute('stroke-dashoffset','277');
+  svg.appendChild(arc);
+  // needle
+  const needleG=document.createElementNS(svgNS,'g');
+  needleG.setAttribute('transform','rotate(-90 110 128)');
+  const needle=document.createElementNS(svgNS,'polygon');
+  needle.setAttribute('points','107,128 113,128 111,50 109,50');
+  needle.setAttribute('fill','#fff');
+  needleG.appendChild(needle);
+  const hub=document.createElementNS(svgNS,'circle');
+  hub.setAttribute('cx','110');hub.setAttribute('cy','128');hub.setAttribute('r','8');
+  hub.setAttribute('fill',accent);hub.setAttribute('stroke','#07080c');hub.setAttribute('stroke-width','2');
+  needleG.appendChild(hub);
+  svg.appendChild(needleG);
+  host.appendChild(svg);
+  // value text
+  const val=document.createElement('div');val.className='value';
+  val.innerHTML='<span class="n">0</span>';
+  host.appendChild(val);
+  return {
+    set(v){
+      if(!isFinite(v))v=0;
+      const c=Math.max(min,Math.min(max,v));
+      const pct=(c-min)/(max-min);
+      arc.setAttribute('stroke-dashoffset',(277*(1-pct)).toFixed(1));
+      needleG.setAttribute('transform',`rotate(${-90+180*pct} 110 128)`);
+      const shown=scale?(v*scale):v;
+      val.querySelector('.n').textContent=shown.toFixed(decimals||0);
+      // red-line pulse
+      if(v>=redFrom){ host.style.boxShadow='0 0 22px '+accent+', inset 0 0 30px rgba(255,30,45,.18)'; }
+      else host.style.boxShadow='';
+    }
+  };
+}
+
+const gRpm=makeGauge('gRpm',{min:0,max:12000,redFrom:9500,decimals:1,scale:1/1000,accent:'#ff1e2d'});
+const gTps=makeGauge('gTps',{min:0,max:100,redFrom:85,greenFrom:0,greenTo:50,decimals:0,accent:'#ffd60a'});
+const gAfr=makeGauge('gAfr',{min:10,max:20,redFrom:17,greenFrom:13.5,greenTo:15,decimals:1,accent:'#0aefff'});
+
+/* ====================================================
+ *  RENDER LOOP  (+stale detection)
+ * ==================================================== */
+function render(){
+  gRpm.set(state.rpm);
+  gTps.set(state.tps);
+  gAfr.set(state.afr||14.7);
+  $('#vEct').textContent=state.ect?state.ect.toFixed(0):'—';
+  $('#vVbat').textContent=state.vbat?state.vbat.toFixed(2):'—';
+  $('#vEcu').textContent=state.ecu?state.ecu.toFixed(2):'—';
+  $('#vMax').textContent=state.rpmMax|0;
+
+  // warn tiles
+  $('#tVbat').classList.toggle('warn',state.vbat>0&&state.vbat<12);
+  $('#tVbat').classList.toggle('err',state.vbat>0&&state.vbat<11.5);
+  $('#tEct').classList.toggle('warn',state.ect>100);
+  $('#tEct').classList.toggle('err',state.ect>110);
+
+  if(state.connected){
+    const s=Math.floor((Date.now()-state.sessionStart)/1000);
+    $('#sessUp').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+    if(Date.now()-state.lastPacket>3500 && state.lastPacket){
+      $('#liveStat').textContent='Chờ gói tiếp theo…';
+    }
+  }
+}
+setInterval(render,120);
+
+/* ====================================================
+ *  MODE + APPLY
+ * ==================================================== */
+$$('.mode').forEach(m=>m.addEventListener('click',()=>{
+  $$('.mode').forEach(x=>x.classList.remove('active'));
+  m.classList.add('active');
+  state.mode=m.dataset.mode;
+}));
+
+$('#applyBtn').addEventListener('click',async()=>{
+  if(!state.connected){ toast('Cần kết nối BLE trước','err'); return; }
+  if(state.vbat>0 && state.vbat<11.5){ toast('Pin yếu (<11.5V) — không remap','err'); return; }
+  const ok=await ask('Xác nhận áp dụng',
+    `Ghi map ${state.mode} vào ECU. Tiếp tục?`);
+  if(!ok) return;
+  const cmd=MAPS[state.mode].cmd;
+  await sendCmd(cmd);
+  await sendCmd('flash');
+  toast('Đã gửi lệnh '+state.mode,'ok');
+  if(fbOk && state.deviceId){
+    fbDb.ref(`devices/${state.deviceId}/meta/mode`).set(state.mode);
+  }
+});
+
+/* ====================================================
+ *  DTC
+ * ==================================================== */
+function renderDtc(){
+  $('#dtcBadge').textContent=state.dtc.length;
+  $('#dtcBadge').classList.toggle('ok',state.dtc.length===0);
+  const el=$('#dtcList');
+  if(!state.dtc.length){
+    el.innerHTML='<div class="empty">Chưa quét — bấm "Đọc" để kiểm tra.</div>';return;
+  }
+  el.innerHTML=state.dtc.map(d=>`
+    <div class="dtc ${d.cleared?'cleared':''}">
+      <div><code>${d.code}</code><div class="d">${d.desc}</div></div>
+      <span class="badge ${d.cleared?'ok':''}">${d.cleared?'OK':'LỖI'}</span>
+    </div>`).join('');
+}
+renderDtc();
+
+$('#btnRead').addEventListener('click',async()=>{
+  if(!state.connected){ toast('Kết nối BLE trước','err');return; }
+  state.dtc=[];renderDtc();
+  $('#dtcStatus').innerHTML='<span class="spinner"></span> Đang quét...';
+  await sendCmd('scan');
+  setTimeout(()=>{
+    $('#dtcStatus').textContent=state.dtc.length
+      ? `Phát hiện ${state.dtc.length} mã lỗi.`
+      : 'Quét xong — không phát hiện lỗi.';
+  },6500);
+});
+$('#btnClear').addEventListener('click',async()=>{
+  if(!state.dtc.length){ toast('Chưa có mã lỗi','warn');return; }
+  const ok=await ask('Xóa mã lỗi','Xóa toàn bộ DTC? (Lỗi thật sẽ báo lại khi xe chạy)');
+  if(!ok)return;
+  await sendCmd('clear');
+});
+$('#btnStop').addEventListener('click',()=>sendCmd('stop'));
+
+/* ====================================================
+ *  FIREBASE — live telemetry + DTC
+ *  Throttled 500ms; history every 5s; keeps 100 points.
+ * ==================================================== */
+let fbLiveLast=0, fbHistLast=0;
+const HIST_MAX=100;
+
+function fbAttach(){
+  if(!fbOk||!state.deviceId) return;
+  const base=fbDb.ref(`devices/${state.deviceId}`);
+  base.child('meta').set({
+    name:state.deviceName,
+    sessionStart:state.sessionStart,
+    appVer:APP_VER,
+    mode:state.mode,
+    online:true,
+    ts:firebase.database.ServerValue.TIMESTAMP
+  });
+  base.child('meta/online').onDisconnect().set(false);
+}
+function fbDetach(){
+  if(!fbOk||!state.deviceId) return;
+  fbDb.ref(`devices/${state.deviceId}/meta/online`).set(false);
+}
+function fbPushLive(){
+  if(!fbOk||!state.deviceId) return;
+  const now=Date.now();
+  if(now-fbLiveLast<500) return; // 2 Hz cap
+  fbLiveLast=now;
+  const d={rpm:state.rpm,tps:state.tps,afr:state.afr,ect:state.ect,vbat:state.vbat,ecu:state.ecu,mode:state.mode,ts:now};
+  fbDb.ref(`devices/${state.deviceId}/live`).set(d);
+  if(now-fbHistLast>5000){
+    fbHistLast=now;
+    const ref=fbDb.ref(`devices/${state.deviceId}/history`);
+    ref.push(d);
+    // trim to last HIST_MAX
+    ref.orderByKey().limitToLast(HIST_MAX+20).once('value',snap=>{
+      const keys=[];snap.forEach(c=>keys.push(c.key));
+      const overflow=keys.length-HIST_MAX;
+      if(overflow>0){
+        const upd={};
+        for(let i=0;i<overflow;i++) upd[keys[i]]=null;
+        ref.update(upd);
+      }
+    });
+  }
+}
+function fbPushDtc(){
+  if(!fbOk||!state.deviceId) return;
+  const obj={};
+  state.dtc.forEach(d=>{obj[d.code]={desc:d.desc,cleared:!!d.cleared}});
+  fbDb.ref(`devices/${state.deviceId}/dtc`).set(obj);
+}
+
+/* ====================================================
+ *  FIRMWARE OTA — download over WiFi/4G, push via BLE
+ *  Protocol (firmware side must handle):
+ *    ota_begin <size> <sha256-hex>
+ *    OTA_ACK:0        (server ready)
+ *    [binary chunks,  each ≤200B, followed by newline terminator 0x0A]
+ *    ota_end
+ *    OTA_DONE  / OTA_ERR:<msg>
+ * ==================================================== */
+function updateFwButton(){
+  const can=state.fwCur && state.fwLatest && semverGt(state.fwLatest,state.fwCur);
+  $('#btnFwUpdate').disabled=!(can && state.connected && !state.otaRunning);
+}
+function semverGt(a,b){
+  const pa=a.split('.').map(Number),pb=b.split('.').map(Number);
+  for(let i=0;i<3;i++){ if((pa[i]||0)>(pb[i]||0))return true; if((pa[i]||0)<(pb[i]||0))return false; }
+  return false;
+}
+
+/* Firmware source: GitHub Releases (ưu tiên) → Firebase RTDB (fallback).
+ * Anh đổi OWNER/REPO khi repo ready. Để trống → skip GitHub, dùng Firebase.
+ * Cho phép override qua URL: ?gh=owner/repo
+ */
+const FW_GH_DEFAULT = { owner: 'hihiqwrqwr', repo: 'nova-s3-pro' };
+function fwGhConfig(){
+  const q = new URLSearchParams(location.search).get('gh');
+  if(q && q.includes('/')){ const [o,r]=q.split('/'); return {owner:o,repo:r}; }
+  return FW_GH_DEFAULT;
+}
+
+/* Parse release body: ưu tiên dòng "sha256: <hex>" nếu có để verify;
+ * còn lại dùng làm notes (strip sha line).
+ */
+function parseRelease(rel){
+  const asset = (rel.assets||[]).find(a=>/\.bin$/i.test(a.name)) || (rel.assets||[])[0];
+  if(!asset) return null;
+  const body = rel.body||'';
+  const mSha = body.match(/sha256\s*[:=]\s*([a-f0-9]{64})/i);
+  const notes = body.replace(/sha256\s*[:=]\s*[a-f0-9]{64}\s*\n?/i,'').trim().slice(0,200);
+  return {
+    version: (rel.tag_name||'').replace(/^v/,''),
+    url:     asset.browser_download_url,
+    size:    asset.size,
+    sha256:  mSha ? mSha[1] : null,
+    notes:   notes,
+    source:  'github',
+  };
+}
+
+async function fetchGithubLatest(){
+  const {owner,repo} = fwGhConfig();
+  if(!owner || !repo || owner==='CHANGE_ME') return null;
+  try{
+    const r = await fetch(`https://api.github.com/repos/${owner}/${repo}/releases/latest`,
+                         {cache:'no-store', headers:{'Accept':'application/vnd.github+json'}});
+    if(!r.ok) return null;
+    return parseRelease(await r.json());
+  }catch(e){ console.warn('github fetch',e); return null; }
+}
+
+async function fetchFirebaseLatest(){
+  if(!fbOk) return null;
+  try{
+    const snap=await fbDb.ref('firmware/latest').once('value');
+    const v=snap.val();
+    return v ? Object.assign({source:'firebase'},v) : null;
+  }catch(e){ return null; }
+}
+
+async function fwCheck(){
+  $('#fwStatus').textContent='Đang kiểm tra firmware mới nhất…';
+  sendCmd('version');
+  const info = (await fetchGithubLatest()) || (await fetchFirebaseLatest());
+  if(!info){ $('#fwStatus').textContent='Chưa có firmware — cấu hình GitHub Releases hoặc Firebase RTDB.'; return; }
+  state.fwLatest = info.version;
+  state.fwInfo   = info;
+  const srcBadge = info.source==='github'
+    ? '<span style="color:var(--f1-blu)">GitHub Releases</span>'
+    : '<span style="color:var(--f1-yel)">Firebase RTDB</span>';
+  $('#fwNew').textContent='v'+info.version+' · '+Math.round((info.size||0)/1024)+'KB';
+  $('#fwStatus').innerHTML = state.fwCur
+    ? (semverGt(info.version,state.fwCur)
+        ? `Có bản mới <b style="color:var(--f1-yel)">v${info.version}</b> từ ${srcBadge}. Bấm "Cập nhật" khi xe đứng yên, pin ≥11.5V.`
+        : `Đang chạy bản mới nhất (v${state.fwCur}) · nguồn ${srcBadge}.`)
+    : 'Đã tìm thấy v'+info.version+' từ '+srcBadge+'. Kết nối BLE để so sánh version.';
+  if(info.notes) $('#fwStatus').innerHTML+='<br><span style="color:var(--muted2)">'+info.notes+'</span>';
+  updateFwButton();
+}
+$('#btnFwCheck').addEventListener('click',fwCheck);
+
+let otaPending=null;   // resolve fn for next OTA_ACK
+function otaOnAck(kind,msg){
+  if(kind==='ACK' && otaPending){ const r=otaPending;otaPending=null;r({ok:true}); }
+  if(kind==='DONE' && otaPending){ const r=otaPending;otaPending=null;r({ok:true,done:true}); }
+  if(kind==='ERR'){ if(otaPending){const r=otaPending;otaPending=null;r({ok:false,err:msg})}
+    toast('OTA lỗi: '+(msg||'?'),'err',4000); state.otaRunning=false; updateFwButton(); }
+}
+function otaWaitAck(timeoutMs=4000){
+  return new Promise(res=>{
+    otaPending=res;
+    setTimeout(()=>{ if(otaPending){ const r=otaPending;otaPending=null;r({ok:false,err:'timeout'});} },timeoutMs);
+  });
+}
+
+async function fwUpdate(){
+  if(!state.connected||!fbOk) return;
+  const ok=await ask('Cập nhật firmware',
+    `Tải bản v${state.fwLatest} qua Wi-Fi/4G và đẩy vào Nova S3 qua BLE. Tiếp tục?`);
+  if(!ok) return;
+  state.otaRunning=true; updateFwButton();
+  $('#fwBar').style.width='0%';
+  try{
+    const info=(await fbDb.ref('firmware/latest').once('value')).val();
+    if(!info||!info.url) throw new Error('Metadata thiếu url');
+    $('#fwStatus').textContent='Đang tải firmware…';
+
+    // Fetch (WiFi/4G)
+    const resp=await fetch(info.url,{cache:'no-store'});
+    if(!resp.ok) throw new Error('HTTP '+resp.status);
+    const total=+resp.headers.get('content-length')||info.size||0;
+    const reader=resp.body.getReader();
+    const chunks=[]; let received=0;
+    while(true){
+      const {value,done}=await reader.read();
+      if(done) break;
+      chunks.push(value); received+=value.length;
+      if(total){
+        const pct=(received/total)*30; // 30% of bar for download
+        $('#fwBar').style.width=pct.toFixed(1)+'%';
+      }
+    }
+    const bin=new Uint8Array(received);
+    {let o=0;for(const c of chunks){bin.set(c,o);o+=c.length;}}
+
+    // sha256 (Web Crypto) — for header only, firmware may skip verify
+    const hashBuf=await crypto.subtle.digest('SHA-256',bin);
+    const sha=[...new Uint8Array(hashBuf)].map(b=>b.toString(16).padStart(2,'0')).join('');
+
+    $('#fwStatus').textContent=`Đẩy ${(bin.length/1024).toFixed(0)}KB qua BLE…`;
+
+    // handshake
+    await sendCmd(`ota_begin ${bin.length} ${sha}`);
+    const ack=await otaWaitAck(6000);
+    if(!ack.ok) throw new Error('handshake: '+ack.err);
+
+    // stream chunks (200B payload each, delay to match BLE throughput)
+    const CHUNK=200;
+    for(let off=0; off<bin.length; off+=CHUNK){
+      if(!state.connected) throw new Error('BLE rớt giữa chừng');
+      const slice=bin.slice(off,off+CHUNK);
+      await sendRaw(slice);
+      const pct=30+(off/bin.length)*65;
+      $('#fwBar').style.width=pct.toFixed(1)+'%';
+      // pacing — 200B / 20B chunks = 10 writes ≈ 200ms per NUS frame
+      await new Promise(r=>setTimeout(r,60));
+    }
+    await sendCmd('ota_end');
+    const done=await otaWaitAck(15000);
+    if(!done.ok) throw new Error('end: '+done.err);
+    $('#fwBar').style.width='100%';
+    $('#fwStatus').innerHTML='<span style="color:var(--f1-grn)">Cập nhật thành công. Thiết bị sẽ reboot.</span>';
+    toast('OTA thành công','ok',3500);
+  }catch(e){
+    $('#fwStatus').innerHTML='<span style="color:var(--f1-red)">Lỗi OTA: '+e.message+'</span>';
+    toast('OTA thất bại: '+e.message,'err',4000);
+  }finally{
+    state.otaRunning=false; updateFwButton();
+  }
+}
+$('#btnFwUpdate').addEventListener('click',fwUpdate);
+
+/* ====================================================
+ *  INIT
+ * ==================================================== */
+(async function init(){
+  if(!('bluetooth' in navigator)){
+    toast('Trình duyệt này không hỗ trợ Web Bluetooth','warn',5000);
+  }
+  fwCheck();
+})();
+
+/* expose for debug */
+window.NOVA={state,sendCmd,fwCheck};
+</script>
+</body>
+</html>

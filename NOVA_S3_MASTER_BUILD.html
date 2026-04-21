@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5">
+<title>Nova S3 Pro — Hướng dẫn lắp ráp V2.4</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:#0d1117;color:#c9d1d9;font-family:'Segoe UI',Arial,sans-serif;font-size:15px;line-height:1.7}
+
+/* ── NAV ── */
+.nav{position:sticky;top:0;background:#161b22;border-bottom:2px solid #30363d;z-index:100;padding:0 12px}
+.nav-inner{display:flex;flex-wrap:wrap;align-items:center;gap:2px;padding:6px 0}
+.nav-title{color:#f0883e;font-weight:bold;font-size:14px;padding:6px 8px;margin-right:4px;white-space:nowrap}
+.nav a{color:#8b949e;text-decoration:none;padding:6px 10px;border-radius:6px;font-size:12px;white-space:nowrap;display:inline-block}
+.nav a:hover,.nav a:active{background:#21262d;color:#e6edf3}
+
+/* ── LAYOUT ── */
+.page{max-width:960px;margin:0 auto;padding:20px 14px 60px}
+
+/* ── HERO ── */
+.hero{text-align:center;padding:28px 0 22px;margin-bottom:28px;border-bottom:1px solid #30363d}
+.hero h1{font-size:clamp(20px,5vw,30px);color:#f0883e;margin-bottom:8px}
+.hero .sub{color:#8b949e;font-size:13px;margin-bottom:12px}
+.badge{display:inline-block;padding:3px 12px;border-radius:12px;font-size:12px;font-weight:bold;margin:3px}
+.badge-ok{background:#1a4731;color:#3fb950}
+.badge-warn{background:#3d2b00;color:#e3b341}
+.badge-info{background:#1a2b4a;color:#58a6ff}
+.note-box{background:#1a2b1a;border:1px solid #3fb950;border-radius:8px;padding:10px 14px;font-size:13px;color:#7ee787;margin-top:10px;display:inline-block}
+
+/* ── SECTION ── */
+.section{margin-bottom:40px}
+.section-head{display:flex;align-items:center;gap:10px;margin-bottom:16px;padding-bottom:8px;border-bottom:2px solid #30363d}
+.section-head h2{color:#e6edf3;font-size:clamp(15px,4vw,18px)}
+.icon{font-size:20px;min-width:28px;text-align:center}
+
+/* ── ALERTS ── */
+.alert{padding:12px 16px;border-radius:8px;margin-bottom:12px;font-size:14px;line-height:1.6}
+.alert b{display:block;margin-bottom:4px;font-size:15px}
+.a-red{background:#3d1a1a;border-left:4px solid #f85149;color:#ffa198}
+.a-yellow{background:#3d2b00;border-left:4px solid #e3b341;color:#f0c674}
+.a-green{background:#1a4731;border-left:4px solid #3fb950;color:#7ee787}
+.a-blue{background:#1a2b4a;border-left:4px solid #388bfd;color:#79c0ff}
+
+/* ── TABLES ── */
+.tbl-wrap{overflow-x:auto;border-radius:8px;border:1px solid #30363d;margin-bottom:16px;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:320px}
+th{background:#161b22;color:#8b949e;padding:9px 12px;text-align:left;font-weight:600;border-bottom:1px solid #30363d;white-space:nowrap}
+td{padding:8px 12px;border-bottom:1px solid #21262d;vertical-align:top}
+tr:last-child td{border-bottom:none}
+.c-gpio{color:#79c0ff;font-weight:bold;font-family:monospace;font-size:13px}
+.c-g{color:#3fb950}
+.c-y{color:#e3b341}
+.c-r{color:#f85149}
+.c-b{color:#58a6ff}
+.c-p{color:#cc77ff}
+.c-t{color:#3fd6c0}
+.c-dim{color:#8b949e;font-size:12px}
+.c-new{color:#58a6ff;font-weight:bold}
+.c-mono{font-family:monospace;font-size:13px;color:#e3b341}
+
+/* ── WIRING CARDS (thay SVG) ── */
+.wire-flow{display:flex;flex-direction:column;gap:0}
+.wire-step{display:flex;align-items:flex-start;gap:0}
+.wire-line{display:flex;flex-direction:column;align-items:center;min-width:32px}
+.wire-dot{width:14px;height:14px;border-radius:50%;margin-top:6px;flex-shrink:0}
+.wire-vline{width:2px;flex:1;min-height:24px;margin:0 auto}
+.wire-content{flex:1;padding:6px 0 6px 10px}
+.wire-box{border-radius:8px;padding:10px 14px;margin-bottom:4px;font-size:14px}
+.wb-12v{background:#2a1010;border:1px solid #f85149}
+.wb-5v{background:#2a1f0a;border:1px solid #e3b341}
+.wb-33v{background:#0a2a12;border:1px solid #3fb950}
+.wb-kline{background:#1e0a2a;border:1px solid #cc77ff}
+.wb-can{background:#0a1e2a;border:1px solid #3fd6c0}
+.wb-vbat{background:#1e1a0a;border:1px solid #e3b341}
+.wb-esp{background:#0d2137;border:2px solid #58a6ff}
+
+/* ── BLOCK DIAGRAM ── */
+.blk-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+@media(max-width:560px){.blk-grid{grid-template-columns:1fr}}
+.blk{border-radius:8px;padding:12px 14px;font-size:13px}
+
+/* ── STEPS ── */
+.steps{display:flex;flex-direction:column;gap:12px}
+.step{display:flex;gap:14px}
+.step-n{background:#21262d;color:#8b949e;border-radius:50%;width:32px;height:32px;min-width:32px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:bold;margin-top:2px}
+.step-b{flex:1}
+.step-b strong{color:#e6edf3;display:block;margin-bottom:4px;font-size:15px}
+.cmd{background:#161b22;border:1px solid #30363d;border-radius:6px;padding:8px 12px;font-family:monospace;font-size:13px;color:#a5d6ff;display:inline-block;margin-top:6px;word-break:break-all}
+
+/* ── CODE ── */
+.code-wrap{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px;overflow-x:auto;margin-bottom:14px;-webkit-overflow-scrolling:touch}
+.code-file{color:#8b949e;font-size:11px;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid #21262d;font-family:monospace}
+.code-wrap pre{font-family:Consolas,'Courier New',monospace;font-size:13px;line-height:1.7;color:#e6edf3;white-space:pre}
+.ck{color:#ff7b72}.cm{color:#8b949e;font-style:italic}.cs{color:#a5d6ff}.cn{color:#79c0ff}.cf{color:#d2a8ff}.cp{color:#e3b341}
+.line-ok{background:#1a3a1a;border-left:3px solid #3fb950;padding-left:8px;display:block;margin-left:-8px}
+.line-del{background:#3a1010;border-left:3px solid #f85149;padding-left:8px;display:block;margin-left:-8px;text-decoration:line-through;opacity:.6}
+
+/* ── OBD2 VISUAL ── */
+.obd-visual{background:#161b22;border:1px solid #30363d;border-radius:8px;padding:16px;font-family:monospace;font-size:14px;line-height:2}
+.obd-frame{color:#555;letter-spacing:1px}
+
+/* ── CHECKLIST ── */
+.chk-item{display:flex;align-items:flex-start;gap:10px;padding:8px 10px;border-radius:6px;margin-bottom:4px;background:#161b22;font-size:14px}
+.chk-box{width:20px;height:20px;min-width:20px;border:2px solid #30363d;border-radius:4px;margin-top:1px}
+
+/* ── GRID 2 ── */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:640px){.g2{grid-template-columns:1fr}}
+
+/* ── DIVIDER ── */
+hr{border:none;border-top:1px solid #21262d;margin:8px 0 20px}
+
+/* ── MOBILE TWEAKS ── */
+@media(max-width:480px){
+  body{font-size:14px}
+  th,td{padding:7px 9px}
+  .alert{padding:10px 12px}
+  .wire-box{padding:8px 11px}
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-inner">
+    <span class="nav-title">⚡ Nova S3 Pro V2.4</span>
+    <a href="#gpio">📌 GPIO</a>
+    <a href="#bom">🛒 BOM</a>
+    <a href="#wiring">🔌 Đấu nối</a>
+    <a href="#power">⚡ Nguồn</a>
+    <a href="#kline">📡 K-Line</a>
+    <a href="#can">🚗 CAN</a>
+    <a href="#vbat">🔋 VBAT</a>
+    <a href="#obd2">🔌 OBD2</a>
+    <a href="#flash">🚀 Nạp code</a>
+    <a href="#checklist">✅ Checklist</a>
+  </div>
+</nav>
+
+<div class="page">
+
+<!-- HERO -->
+<div class="hero">
+  <h1>Nova S3 Pro — Hướng dẫn lắp ráp</h1>
+  <div class="sub">Phiên bản V2.4 · Cập nhật 2026-04-18</div>
+  <div>
+    <span class="badge badge-ok">✅ Firmware build PASS</span>
+    <span class="badge badge-ok">✅ Test ECU ảo 100%</span>
+    <span class="badge badge-warn">⚠️ Đọc kỹ trước khi hàn</span>
+  </div>
+  <div class="note-box" style="margin-top:14px">
+    📄 Đây là tài liệu duy nhất để lắp — bỏ qua tất cả file khác
+  </div>
+</div>
+
+<!-- ═══ GPIO ═══ -->
+<div class="section" id="gpio">
+  <div class="section-head"><span class="icon">📌</span><h2>Bảng chân GPIO — Chốt không đổi</h2></div>
+
+  <div class="alert a-red">
+    <b>⛔ TUYỆT ĐỐI KHÔNG hàn dây vào:</b>
+    GPIO 26, 27, 28, 29, 30, 31, 32 — dùng nội bộ cho PSRAM<br>
+    GPIO 45, GPIO 46 — chức năng hệ thống
+  </div>
+
+  <div class="tbl-wrap">
+  <table>
+    <tr><th>GPIO</th><th>Chức năng</th><th>Nối tới đâu</th><th>Ghi chú quan trọng</th></tr>
+    <tr>
+      <td class="c-gpio">17</td><td>K-Line TX (phát)</td>
+      <td>→ R 1kΩ → L9637D chân 4 (K_IN)</td>
+      <td class="c-dim">Trở bảo vệ bắt buộc</td>
+    </tr>
+    <tr>
+      <td class="c-gpio">16</td><td>K-Line RX (nhận)</td>
+      <td>← L9637D chân 1 → R 470Ω → [điểm RX] + R 1kΩ xuống GND + Zener 3.6V xuống GND</td>
+      <td class="c-y">Đo điện tại GPIO16 khi nghỉ = ~3.3V</td>
+    </tr>
+    <tr>
+      <td class="c-gpio">13</td><td>K-Line bật/tắt</td>
+      <td>→ L9637D chân 3 (LO)</td>
+      <td class="c-r">LOW = chip HOẠT ĐỘNG · HIGH = chip TẮT</td>
+    </tr>
+    <tr>
+      <td class="c-gpio">12</td><td>CAN TX (phát)</td>
+      <td>→ SN65HVD230 chân 1 (D)</td>
+      <td class="c-dim">Kết nối thẳng, không cần trở</td>
+    </tr>
+    <tr>
+      <td class="c-gpio">11</td><td>CAN RX (nhận)</td>
+      <td>← SN65HVD230 chân 4 (R)</td>
+      <td class="c-dim">Kết nối thẳng, không cần trở</td>
+    </tr>
+    <tr>
+      <td class="c-gpio">10</td><td class="c-b">VBAT ADC ⭐</td>
+      <td>← Điểm giữa cầu chia áp R 10kΩ / R 2.2kΩ</td>
+      <td class="c-b">Đo điện ~2.17V khi xe 12V · Không hàn gì thêm vào đây</td>
+    </tr>
+    <tr>
+      <td class="c-gpio">2</td><td class="c-g">LED xanh (Status)</td>
+      <td>→ R 220Ω → LED xanh → GND</td>
+      <td class="c-dim">Nháy = đang chạy tốt</td>
+    </tr>
+    <tr>
+      <td class="c-gpio">38</td><td class="c-r">LED đỏ (Error)</td>
+      <td>→ R 220Ω → LED đỏ → GND</td>
+      <td class="c-dim">Sáng = có lỗi</td>
+    </tr>
+    <tr>
+      <td class="c-gpio">15, 14</td><td class="c-dim">Dự phòng</td>
+      <td class="c-dim">Không đấu dây</td>
+      <td class="c-dim">Chừa cho CH2 sau này</td>
+    </tr>
+  </table>
+  </div>
+</div>
+
+<!-- ═══ BOM ═══ -->
+<div class="section" id="bom">
+  <div class="section-head"><span class="icon">🛒</span><h2>Danh sách linh kiện (BOM V2.4)</h2></div>
+  <div class="alert a-blue" style="margin-bottom:14px">
+    <b>💡 Giá thành dự kiến: ~280.000 VNĐ</b>
+    Các linh kiện đánh dấu "đã có" là những thứ anh đang sẵn có — không cần mua thêm.
+  </div>
+
+  <div class="tbl-wrap">
+  <table>
+    <tr><th>#</th><th>Loại</th><th>Tên linh kiện</th><th>Thông số</th><th>SL</th><th>Ghi chú</th></tr>
+
+    <tr><td colspan="6" style="background:#0d1117;color:#8b949e;font-size:12px;padding:6px 12px">── MCU ──</td></tr>
+    <tr>
+      <td>1</td><td>MCU</td><td><b>ESP32-S3 WROOM-1</b></td>
+      <td class="c-mono">N8R16</td><td>1</td>
+      <td>8MB Flash + 16MB PSRAM — phải đúng N8<b>R16</b></td>
+    </tr>
+
+    <tr><td colspan="6" style="background:#0d1117;color:#8b949e;font-size:12px;padding:6px 12px">── Giao tiếp ──</td></tr>
+    <tr>
+      <td>2</td><td>K-Line</td><td><b>L9637D</b> (SO8) + đế DIP8</td>
+      <td class="c-mono">ST Micro</td><td>1</td>
+      <td>Chỉ lắp 1 chip — CH1 (GPIO17/16)</td>
+    </tr>
+    <tr>
+      <td>3</td><td>CAN Bus</td><td><b>SN65HVD230</b> module</td>
+      <td class="c-mono">Module 2.54mm</td><td>1</td>
+      <td class="c-dim">Dùng module có sẵn, anh đã có</td>
+    </tr>
+
+    <tr><td colspan="6" style="background:#0d1117;color:#8b949e;font-size:12px;padding:6px 12px">── Nguồn ──</td></tr>
+    <tr>
+      <td>4</td><td>Nguồn tầng 1</td><td><b>Module MP1584EN</b></td>
+      <td class="c-mono">12V→5V, 3A</td><td>1</td>
+      <td class="c-y">⚠️ Chỉnh biến trở ra 5.0V TRƯỚC khi nối · Anh đã có</td>
+    </tr>
+    <tr>
+      <td>5</td><td>Nguồn tầng 2</td><td><b>AMS1117-3.3</b></td>
+      <td class="c-mono">SOT-223</td><td>1</td>
+      <td>5V → 3.3V</td>
+    </tr>
+
+    <tr><td colspan="6" style="background:#0d1117;color:#8b949e;font-size:12px;padding:6px 12px">── Bảo vệ ──</td></tr>
+    <tr>
+      <td>6</td><td>Diode nguồn</td><td><b>1N5822</b> Schottky THT</td>
+      <td class="c-mono">DO-201, 3A, 40V</td><td>1</td>
+      <td>Chống ngược cực · Vạch trắng hướng vào mạch · Anh đã có</td>
+    </tr>
+    <tr>
+      <td>7</td><td>Dập xung</td><td><b>TVS 1.5KE33A</b></td>
+      <td class="c-mono">33V</td><td>1</td>
+      <td>Chống xung cao áp từ xe · Hàn song song xuống GND</td>
+    </tr>
+    <tr>
+      <td>8</td><td>Cầu chì</td><td>Cầu chì ống <b>1A</b> + đế</td>
+      <td class="c-mono">—</td><td>1</td>
+      <td>Chống chập mạch</td>
+    </tr>
+    <tr>
+      <td>9</td><td>Bảo vệ RX</td><td>Zener <b>BZX55C3V6</b></td>
+      <td class="c-mono">3.6V</td><td>1</td>
+      <td>Bảo vệ GPIO16 khỏi cháy · Chỉ 1 kênh</td>
+    </tr>
+
+    <tr><td colspan="6" style="background:#0d1117;color:#8b949e;font-size:12px;padding:6px 12px">── Tụ điện ──</td></tr>
+    <tr><td>10</td><td>Tụ hóa</td><td>1000uF / 25V</td><td class="c-mono">—</td><td>1</td><td>Lọc nguồn 12V đầu vào (sau 1N5822)</td></tr>
+    <tr><td>11</td><td>Tụ hóa</td><td>220uF / 16V</td><td class="c-mono">—</td><td>1</td><td>Lọc nguồn 5V (sau MP1584)</td></tr>
+    <tr><td>12</td><td>Tụ hóa</td><td>47uF / 10V</td><td class="c-mono">—</td><td>1</td><td>Lọc nguồn 3.3V (sau AMS1117)</td></tr>
+    <tr>
+      <td>13</td><td>Tụ gốm</td><td>100nF (<b>104</b>)</td>
+      <td class="c-mono">—</td><td>5</td>
+      <td>Hàn sát chân VCC mỗi IC: ESP32, L9637D, SN65HVD230, AMS1117, dự phòng</td>
+    </tr>
+    <tr><td>14</td><td>Tụ gốm</td><td>4.7nF</td><td class="c-mono">—</td><td>1</td><td>Split termination CAN (điểm X)</td></tr>
+    <tr><td>15</td><td>Tụ gốm</td><td>100pF</td><td class="c-mono">—</td><td>1</td><td>Lọc xung K-Line tại chân 6 L9637D</td></tr>
+
+    <tr><td colspan="6" style="background:#0d1117;color:#8b949e;font-size:12px;padding:6px 12px">── Điện trở ──</td></tr>
+    <tr>
+      <td>16</td><td>Trở 1/4W</td><td><b>1kΩ</b></td>
+      <td class="c-mono">—</td><td>3</td>
+      <td>1× bảo vệ TX (GPIO17→K_IN) · 1× pull-up K-Line ra xe (chân 6→12V) · 1× kéo xuống RX (điểm RX→GND)</td>
+    </tr>
+    <tr>
+      <td>17</td><td>Trở 1/4W</td><td><b>470Ω</b></td>
+      <td class="c-mono">—</td><td>1</td>
+      <td>Chia áp RX K-Line — phần trên (K_OUT → điểm RX)</td>
+    </tr>
+    <tr>
+      <td>18</td><td>Trở 1/4W</td><td><b>62Ω × 2</b></td>
+      <td class="c-mono">—</td><td>2</td>
+      <td>Split termination CAN: 1× CANH→[X], 1× CANL→[X]</td>
+    </tr>
+    <tr>
+      <td>19</td><td>Trở 1/4W</td><td><b>10kΩ</b></td>
+      <td class="c-mono">—</td><td>1</td>
+      <td>Chia áp VBAT — phần trên: [Điểm B 12V] → R10k → GPIO10</td>
+    </tr>
+    <tr>
+      <td>20</td><td>Trở 1/4W</td><td><b>2.2kΩ</b></td>
+      <td class="c-mono">—</td><td>1</td>
+      <td>Chia áp VBAT — phần dưới: GPIO10 → R2.2k → GND</td>
+    </tr>
+    <tr>
+      <td>21</td><td>Trở 1/4W</td><td><b>220Ω</b></td>
+      <td class="c-mono">—</td><td>2</td>
+      <td>Hạn dòng LED: 1× GPIO2, 1× GPIO38</td>
+    </tr>
+
+    <tr><td colspan="6" style="background:#0d1117;color:#8b949e;font-size:12px;padding:6px 12px">── Phụ kiện ──</td></tr>
+    <tr><td>22</td><td>Kết nối</td><td>Jack OBD2 Male 16 chân</td><td class="c-mono">—</td><td>1</td><td>Cắm trực tiếp vào cổng chẩn đoán xe</td></tr>
+    <tr><td>23</td><td>Dây</td><td>Dây 24AWG nhiều màu</td><td class="c-mono">Đỏ/Đen/Cam/Xanh lá/Tím/Xanh ngọc</td><td>1 bộ</td><td></td></tr>
+    <tr><td>24</td><td>Board</td><td>Board đục lỗ <b>9×15cm</b></td><td class="c-mono">—</td><td>1</td><td>Anh đã có — đủ rộng bố trí thoải mái</td></tr>
+  </table>
+  </div>
+</div>
+
+<!-- ═══ WIRING OVERVIEW ═══ -->
+<div class="section" id="wiring">
+  <div class="section-head"><span class="icon">🗺️</span><h2>Sơ đồ tổng quan — Dòng điện chạy từ trên xuống</h2></div>
+
+  <div class="alert a-blue" style="margin-bottom:16px">
+    <b>📖 Đọc sơ đồ này như thế nào?</b>
+    Mỗi khối là một linh kiện. Mũi tên → là hướng dòng điện/tín hiệu chạy. Làm theo thứ tự từ trên xuống dưới.
+  </div>
+
+  <!-- Power flow -->
+  <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:8px">
+  <div style="min-width:300px">
+
+  <div class="wire-flow">
+
+    <!-- OBD2 INPUT -->
+    <div class="wire-step">
+      <div class="wire-line">
+        <div class="wire-dot" style="background:#f85149"></div>
+        <div class="wire-vline" style="background:#f85149"></div>
+      </div>
+      <div class="wire-content">
+        <div class="wire-box wb-12v">
+          <b style="color:#f85149">🔴 OBD2 Chân 16 — 12V từ ắc quy xe</b><br>
+          <span style="color:#8b949e;font-size:13px">Dây ĐỎ · Chân 4 và 5 là GND (dây ĐEN)</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- FUSE -->
+    <div class="wire-step">
+      <div class="wire-line">
+        <div class="wire-dot" style="background:#e3b341"></div>
+        <div class="wire-vline" style="background:#f85149"></div>
+      </div>
+      <div class="wire-content">
+        <div class="wire-box wb-12v">
+          <b style="color:#e3b341">⚡ Cầu chì 1A</b>
+          <span style="color:#8b949e;font-size:13px"> → bảo vệ chập mạch</span><br>
+          <span style="color:#8b949e;font-size:12px">Song song: TVS 1.5KE33A xuống GND (chống xung cao áp)</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 1N5822 -->
+    <div class="wire-step">
+      <div class="wire-line">
+        <div class="wire-dot" style="background:#e3b341"></div>
+        <div class="wire-vline" style="background:#f85149"></div>
+      </div>
+      <div class="wire-content">
+        <div class="wire-box wb-12v">
+          <b style="color:#e3b341">🔶 Diode 1N5822 (THT DO-201)</b>
+          <span style="color:#8b949e;font-size:13px"> → chống ngược cực</span><br>
+          <span style="color:#f85149;font-size:13px">Vạch TRẮNG hướng vào trong mạch (chiều dòng vào)</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- DIEM B -->
+    <div class="wire-step">
+      <div class="wire-line">
+        <div class="wire-dot" style="background:#f85149"></div>
+        <div class="wire-vline" style="background:#f85149"></div>
+      </div>
+      <div class="wire-content">
+        <div class="wire-box wb-12v">
+          <b style="color:#f85149">● ĐIỂM B — 12V bảo vệ</b><br>
+          <span style="color:#8b949e;font-size:13px">Tụ hóa 1000uF/25V xuống GND (hàn sát · lọc nhiễu Bugi)</span><br>
+          <span style="color:#8b949e;font-size:13px">Từ đây chia ra 3 nhánh ↓</span>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- wire-flow -->
+
+  <!-- 3 branches -->
+  <div class="blk-grid" style="margin-top:4px">
+
+    <div class="blk wb-5v">
+      <div style="color:#e3b341;font-weight:bold;margin-bottom:8px">⚡ Nhánh 1 — Nguồn 5V</div>
+      <div style="font-size:13px;color:#c9d1d9;line-height:1.8">
+        Điểm B<br>
+        → <b>Module MP1584EN</b> (chỉnh biến trở = 5.0V)<br>
+        → <b>[5V — dây CAM]</b><br>
+        &nbsp;&nbsp;+ Tụ hóa 220uF/16V → GND<br>
+        → <b>AMS1117-3.3</b><br>
+        → <b>[3.3V — dây XANH LÁ]</b><br>
+        &nbsp;&nbsp;+ Tụ hóa 47uF/10V → GND
+      </div>
+      <div style="margin-top:8px;font-size:12px;color:#8b949e">
+        5V → L9637D chân 8 (Vcc)<br>
+        3.3V → ESP32, SN65HVD230
+      </div>
+    </div>
+
+    <div class="blk wb-kline">
+      <div style="color:#cc77ff;font-weight:bold;margin-bottom:8px">📡 Nhánh 2 — K-Line</div>
+      <div style="font-size:13px;color:#c9d1d9;line-height:1.8">
+        Điểm B → L9637D chân 5 (Vs)<br>
+        5V → L9637D chân 8 (Vcc)<br>
+        <b>GPIO13 → chân 3 (LO)</b><br>
+        <span style="color:#f85149;font-size:12px">LOW=bật · HIGH=tắt chip</span><br>
+        <b>GPIO17</b> → R1kΩ → chân 4 (K_IN)<br>
+        chân 1 (K_OUT) → R470Ω → [RX_PT]<br>
+        &nbsp;&nbsp;[RX_PT] → GPIO16<br>
+        &nbsp;&nbsp;[RX_PT] → Zener 3.6V → GND<br>
+        &nbsp;&nbsp;[RX_PT] → R1kΩ → GND<br>
+        chân 6 (K) → R1kΩ → Điểm B (12V)<br>
+        chân 6 (K) → Tụ 100pF → GND<br>
+        chân 6 (K) → <b>dây TÍM → OBD2 chân 7</b>
+      </div>
+    </div>
+
+    <div class="blk wb-can">
+      <div style="color:#3fd6c0;font-weight:bold;margin-bottom:8px">🚗 Nhánh 3 — CAN Bus</div>
+      <div style="font-size:13px;color:#c9d1d9;line-height:1.8">
+        3.3V → SN65HVD230 chân 3 (VCC)<br>
+        <b style="color:#f85149">Chân 8 (RS) → GND BẮT BUỘC</b><br>
+        GPIO12 → chân 1 (D) TX<br>
+        chân 4 (R) RX → GPIO11<br>
+        chân 7 (CANH) → R62Ω → [X]<br>
+        chân 6 (CANL) → R62Ω → [X]<br>
+        [X] → Tụ 4.7nF → GND<br>
+        CANH → <b>dây XANH NGỌC → OBD2 chân 6</b><br>
+        CANL → <b>dây XANH NGỌC → OBD2 chân 14</b>
+      </div>
+    </div>
+
+    <div class="blk wb-vbat">
+      <div style="color:#e3b341;font-weight:bold;margin-bottom:8px">🔋 Nhánh 4 — Đo điện ắc quy</div>
+      <div style="font-size:13px;color:#c9d1d9;line-height:1.8">
+        Điểm B (12V)<br>
+        → R <b>10kΩ</b> → [GPIO 10]<br>
+        → R <b>2.2kΩ</b> → GND<br>
+        <br>
+        <span style="color:#e3b341">Điện tại GPIO10:</span><br>
+        12V × 2.2/(10+2.2) = <b>~2.17V</b><br>
+        <br>
+        <span style="color:#8b949e;font-size:12px">Firmware tính ngược:<br>
+        V_batt = V_gpio × 5.545</span>
+      </div>
+    </div>
+
+  </div><!-- blk-grid -->
+
+  </div><!-- min-width wrapper -->
+  </div>
+</div>
+
+<!-- ═══ CỤM NGUỒN ═══ -->
+<div class="section" id="power">
+  <div class="section-head"><span class="icon">⚡</span><h2>Cụm 1 — Nguồn &amp; Bảo vệ (làm ĐẦU TIÊN)</h2></div>
+
+  <div class="alert a-yellow" style="margin-bottom:14px">
+    <b>⚠️ Quy tắc an toàn:</b>
+    Hàn xong nguồn → đo điện áp 3 điểm → ĐẠT MỚI hàn IC. Nếu sai điện áp mà đã hàn chip, chip sẽ cháy.
+  </div>
+
+  <div class="tbl-wrap">
+  <table>
+    <tr><th>Bước</th><th>Từ</th><th>Tới</th><th>Ghi chú</th></tr>
+    <tr><td>1</td><td>OBD2 chân 16</td><td>→ Cầu chì 1A → Điểm A</td><td></td></tr>
+    <tr><td>2</td><td>Điểm A (song song)</td><td>TVS 1.5KE33A → GND</td><td class="c-y">Vạch trắng hướng về Điểm A</td></tr>
+    <tr><td>3</td><td>Điểm A</td><td>→ 1N5822 → Điểm B</td><td class="c-y">Vạch trắng hướng về Điểm B (vào trong mạch)</td></tr>
+    <tr><td>4</td><td>Điểm B (song song)</td><td>Tụ hóa 1000uF/25V → GND</td><td>Chân dài (+) về Điểm B</td></tr>
+    <tr><td>5</td><td>Điểm B</td><td>→ MP1584EN (IN) → ra 5V</td><td class="c-r">Chỉnh biến trở đo = 5.0V TRƯỚC khi nối tiếp</td></tr>
+    <tr><td>6</td><td>5V (song song)</td><td>Tụ hóa 220uF/16V → GND</td><td></td></tr>
+    <tr><td>7</td><td>5V</td><td>→ AMS1117-3.3 (Vin) → ra 3.3V</td><td></td></tr>
+    <tr><td>8</td><td>3.3V (song song)</td><td>Tụ hóa 47uF/10V → GND</td><td></td></tr>
+    <tr><td>9</td><td>OBD2 chân 4 + chân 5</td><td>→ GND chung</td><td>Nối 2 chân lại với nhau</td></tr>
+  </table>
+  </div>
+
+  <div class="alert a-green">
+    <b>✅ Kiểm tra trước khi hàn IC (dùng đồng hồ đo):</b>
+    Cắm nguồn adapter 12V vào OBD2 chân 16/GND:<br>
+    • Điểm B = <b>~12V</b> (thực tế ~11.5V do Vf diode 0.5V)<br>
+    • Đầu ra MP1584 = <b>5.0V ± 0.1V</b><br>
+    • Đầu ra AMS1117 = <b>3.3V ± 0.1V</b><br>
+    ✅ Cả 3 đúng → mới tiếp tục hàn IC
+  </div>
+</div>
+
+<!-- ═══ K-LINE ═══ -->
+<div class="section" id="kline">
+  <div class="section-head"><span class="icon">📡</span><h2>Cụm 2 — K-Line (L9637D)</h2></div>
+
+  <div class="alert a-red" style="margin-bottom:14px">
+    <b>⛔ Lưu ý quan trọng nhất: GPIO13 (chân LO)</b>
+    L9637D chân 3 (LO): <b>LOW = chip HOẠT ĐỘNG</b>, HIGH = chip tắt hoàn toàn.<br>
+    Firmware set GPIO13=LOW khi muốn giao tiếp. Nếu hàn sai vị trí → K-Line không bao giờ hoạt động.
+  </div>
+
+  <div class="tbl-wrap">
+  <table>
+    <tr><th>Chân L9637D</th><th>Nối tới</th><th>Ghi chú</th></tr>
+    <tr><td>Chân 5 (Vs)</td><td>← Điểm B (12V bảo vệ)</td><td></td></tr>
+    <tr><td>Chân 8 (Vcc)</td><td>← 5V + Tụ 100nF sát chân → GND</td><td></td></tr>
+    <tr><td>Chân 2 (GND)</td><td>← GND</td><td></td></tr>
+    <tr><td class="c-r">Chân 3 (LO)</td><td class="c-r">← GPIO 13</td><td class="c-r">LOW=bật · HIGH=tắt</td></tr>
+    <tr><td>Chân 4 (K_IN) — nhận lệnh từ ESP32</td><td>← R 1kΩ ← GPIO 17</td><td>Trở bảo vệ bắt buộc</td></tr>
+    <tr><td>Chân 1 (K_OUT) — gửi dữ liệu về ESP32</td><td>→ R 470Ω → [Điểm RX_PT]</td><td></td></tr>
+    <tr><td>[Điểm RX_PT]</td><td>→ GPIO 16 (thẳng)</td><td></td></tr>
+    <tr><td>[Điểm RX_PT]</td><td>→ Zener BZX55C3V6 → GND</td><td class="c-y">Vạch ĐEN của Zener hướng về GPIO16</td></tr>
+    <tr><td>[Điểm RX_PT]</td><td>→ R 1kΩ → GND</td><td>Kéo xuống, tạo cầu chia áp</td></tr>
+    <tr><td>Chân 6 (K) — dây ra xe</td><td>→ R 1kΩ → Điểm B (pull-up 12V)</td><td></td></tr>
+    <tr><td>Chân 6 (K)</td><td>→ Tụ 100pF → GND</td><td>Lọc xung K-Line</td></tr>
+    <tr><td>Chân 6 (K)</td><td>→ Dây TÍM → OBD2 chân 7</td><td></td></tr>
+  </table>
+  </div>
+
+  <div class="alert a-green">
+    <b>✅ Kiểm tra K-Line:</b>
+    Đo điện áp tại GPIO16 khi không cắm xe:<br>
+    • Đúng = <b>~3.3V</b><br>
+    • Sai (5V hoặc 12V) → Zener lắp ngược hoặc thiếu trở kéo xuống<br>
+    • Sai (0V) → Trở kéo xuống nối sai, hoặc thiếu trở 470Ω
+  </div>
+</div>
+
+<!-- ═══ CAN ═══ -->
+<div class="section" id="can">
+  <div class="section-head"><span class="icon">🚗</span><h2>Cụm 3 — CAN Bus (SN65HVD230)</h2></div>
+
+  <div class="alert a-red" style="margin-bottom:14px">
+    <b>⛔ Quan trọng: Chân 8 (RS) bắt buộc nối GND</b>
+    Nếu chân RS để hở hoặc kéo lên 3.3V → chip vào chế độ sleep hoặc loopback → CAN không giao tiếp được.
+  </div>
+
+  <div class="tbl-wrap">
+  <table>
+    <tr><th>Chân SN65HVD230</th><th>Nối tới</th><th>Ghi chú</th></tr>
+    <tr><td>Chân 3 (VCC)</td><td>← 3.3V + Tụ 100nF sát chân → GND</td><td></td></tr>
+    <tr><td>Chân 2 (GND)</td><td>← GND</td><td></td></tr>
+    <tr><td class="c-r">Chân 8 (RS)</td><td class="c-r">← GND trực tiếp</td><td class="c-r">BẮT BUỘC — ép chế độ High-speed</td></tr>
+    <tr><td>Chân 1 (D / TX)</td><td>← GPIO 12</td><td></td></tr>
+    <tr><td>Chân 4 (R / RX)</td><td>→ GPIO 11</td><td></td></tr>
+    <tr><td>Chân 7 (CANH)</td><td>→ R 62Ω → [Điểm X]</td><td rowspan="2">Split termination thay cho trở 120Ω đơn</td></tr>
+    <tr><td>Chân 6 (CANL)</td><td>→ R 62Ω → [Điểm X]</td></tr>
+    <tr><td>[Điểm X]</td><td>→ Tụ 4.7nF → GND</td><td>Lọc nhiễu cao tần</td></tr>
+    <tr><td>Chân 7 (CANH)</td><td>→ Dây XANH NGỌC → OBD2 chân 6</td><td></td></tr>
+    <tr><td>Chân 6 (CANL)</td><td>→ Dây XANH NGỌC → OBD2 chân 14</td><td></td></tr>
+  </table>
+  </div>
+
+  <div class="alert a-green">
+    <b>✅ Kiểm tra CAN (đo Ω, không cấp điện):</b>
+    • Chân 8 (RS) → GND: phải <b>thông mạch (0Ω)</b><br>
+    • CANH → Điểm X: <b>~62Ω</b><br>
+    • CANH → CANL: <b>~124Ω</b> (62+62)
+  </div>
+</div>
+
+<!-- ═══ VBAT ═══ -->
+<div class="section" id="vbat">
+  <div class="section-head"><span class="icon">🔋</span><h2>Cụm 4 — Đo điện ắc quy (VBAT ADC)</h2></div>
+
+  <div class="tbl-wrap">
+  <table>
+    <tr><th>Từ</th><th>Tới</th></tr>
+    <tr><td>Điểm B (12V bảo vệ)</td><td>→ R <b>10kΩ</b> → [Điểm VBAT_DIV]</td></tr>
+    <tr><td>[Điểm VBAT_DIV]</td><td>→ GPIO 10 (thẳng)</td></tr>
+    <tr><td>[Điểm VBAT_DIV]</td><td>→ R <b>2.2kΩ</b> → GND</td></tr>
+  </table>
+  </div>
+
+  <div class="g2">
+    <div class="alert a-blue">
+      <b>📐 Tính toán điện áp:</b>
+      V_gpio10 = 12V × 2.2/(10+2.2) = <b>2.17V</b><br>
+      Firmware tính ngược: 2.17V × 5.545 = <b>12.03V ✅</b><br><br>
+      Ngưỡng cảnh báo: V_batt &lt; 11.5V → không flash ECU
+    </div>
+    <div class="alert a-red">
+      <b>⛔ TUYỆT ĐỐI:</b>
+      GPIO10 chỉ đọc điện áp.<br>
+      Không hàn LED, tụ, hoặc bất kỳ thứ gì khác vào GPIO10.<br>
+      Tải phụ sẽ làm sai phép đo điện ắc quy.
+    </div>
+  </div>
+</div>
+
+<!-- ═══ OBD2 ═══ -->
+<div class="section" id="obd2">
+  <div class="section-head"><span class="icon">🔌</span><h2>Jack OBD2 Male — Sơ đồ hàn</h2></div>
+
+  <div class="g2">
+    <div>
+      <div class="obd-visual">
+        <div style="color:#8b949e;font-size:12px;margin-bottom:10px">Nhìn từ phía sau jack (mặt hàn dây vào)</div>
+        <div class="obd-frame">┌─────────────────────────────┐
+│  8 &nbsp;7 &nbsp;6 &nbsp;5 &nbsp;4 &nbsp;3 &nbsp;2 &nbsp;1  │
+│ 16 15 14 13 12 11 10 &nbsp;9  │
+└─────────────────────────────┘</div>
+        <div style="margin-top:14px;line-height:2.2;font-size:14px">
+          <div><span class="c-r">Chân 16</span> — Dây <b style="color:#f85149">ĐỎ</b> &nbsp;— 12V nguồn xe</div>
+          <div><span style="color:#8b949e">Chân 4,5</span> — Dây <b style="color:#8b949e">ĐEN</b> — GND (nối cả 2 chân)</div>
+          <div><span class="c-p">Chân &nbsp;7</span> — Dây <b style="color:#cc77ff">TÍM</b> &nbsp;— K-Line</div>
+          <div><span class="c-t">Chân &nbsp;6</span> — Dây <b style="color:#3fd6c0">XANH NGỌC</b> — CAN High</div>
+          <div><span class="c-t">Chân 14</span> — Dây <b style="color:#3fd6c0">XANH NGỌC</b> — CAN Low</div>
+          <div style="color:#555;font-size:12px;margin-top:6px">Chân còn lại → bỏ trống</div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="tbl-wrap">
+      <table>
+        <tr><th>Màu dây</th><th>Tín hiệu</th><th>Dùng cho</th></tr>
+        <tr><td style="color:#f85149;font-weight:bold">ĐỎ</td><td>12V</td><td>Nguồn chính</td></tr>
+        <tr><td style="color:#8b949e;font-weight:bold">ĐEN</td><td>GND</td><td>Mát chung</td></tr>
+        <tr><td style="color:#ff9f43;font-weight:bold">CAM</td><td>5V</td><td>Vcc L9637D</td></tr>
+        <tr><td style="color:#3fb950;font-weight:bold">XANH LÁ</td><td>3.3V</td><td>Vcc ESP32 + CAN IC</td></tr>
+        <tr><td style="color:#cc77ff;font-weight:bold">TÍM</td><td>K-Line signal</td><td>Honda / Yamaha / Suzuki</td></tr>
+        <tr><td style="color:#3fd6c0;font-weight:bold">XANH NGỌC</td><td>CAN High/Low</td><td>Harley-Davidson</td></tr>
+      </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ FLASH CODE ═══ -->
+<div class="section" id="flash">
+  <div class="section-head"><span class="icon">🚀</span><h2>Nạp firmware vào ESP32</h2></div>
+
+  <div class="alert a-blue" style="margin-bottom:16px">
+    <b>Yêu cầu:</b> VSCode + PlatformIO · Dây USB-C · Driver CH340 hoặc CP2102 đã cài
+  </div>
+
+  <div class="alert a-yellow" style="margin-bottom:16px">
+    <b>⚠️ Giữ nguyên cấu hình này trong config.h:</b>
+    <span class="c-mono">#define STRICT_VERIFICATION 1</span> — Chặn flash ECU thật cho tới khi xác nhận spec Honda Keihin
+  </div>
+
+  <div class="steps">
+    <div class="step">
+      <div class="step-n">1</div>
+      <div class="step-b">
+        <strong>Mở project PlatformIO</strong>
+        Mở thư mục: <span class="c-mono">D:\Smart\Nova-S3-Production\04_FIRMWARE_SRC</span><br>
+        VSCode tự nhận platformio.ini
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-n">2</div>
+      <div class="step-b">
+        <strong>Cắm ESP32-S3 vào USB</strong>
+        Kiểm tra Device Manager thấy COMx (Windows) — nếu không thấy, cài driver CH340
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-n">3</div>
+      <div class="step-b">
+        <strong>Build + Upload firmware</strong>
+        <div class="cmd">pio run --target upload</div>
+        Hoặc nhấn nút → trong thanh PlatformIO dưới cùng VSCode
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-n">4</div>
+      <div class="step-b">
+        <strong>Upload database ECU (LittleFS)</strong>
+        Đặt file <span class="c-mono">ecu_data.json</span> vào thư mục <span class="c-mono">data/</span> trong project
+        <div class="cmd">pio run --target uploadfs</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-n">5</div>
+      <div class="step-b">
+        <strong>Mở Serial Monitor kiểm tra</strong>
+        <div class="cmd">pio device monitor --baud 115200</div>
+        Phải thấy: <span class="c-mono" style="color:#3fb950">=== S3 PRO ECU TOOL v3.1 FINAL ===</span><br>
+        và: <span class="c-mono" style="color:#3fb950">[OK] Setup complete</span>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-n">6</div>
+      <div class="step-b">
+        <strong>Kiểm tra đọc điện ắc quy</strong>
+        Trong Serial Monitor gõ lệnh: <span class="c-mono">status</span><br>
+        Phải thấy: <span class="c-mono">Vbat=12xxx mV</span> (tương ứng điện áp nguồn adapter đang cấp)
+      </div>
+    </div>
+  </div>
+
+  <hr>
+  <div class="alert a-blue" style="margin-top:12px">
+    <b>Cấu trúc file firmware:</b>
+    <span class="c-mono">04_FIRMWARE_SRC/</span><br>
+    ├── <span class="c-mono">platformio.ini</span> &nbsp;├── <span class="c-mono">partitions.csv</span><br>
+    ├── <span class="c-mono">include/config.h</span> &nbsp;├── <span class="c-mono">include/FINAL_AUTOSCAN.h</span><br>
+    └── <span class="c-mono">src/</span> main.cpp · FINAL_AUTOSCAN.cpp · kline_driver.cpp · can_driver.cpp · flash_manager.cpp · database_manager.cpp · harley_can_service.cpp · checksum_utils.cpp
+  </div>
+
+  <div class="code-wrap" style="margin-top:14px">
+    <div class="code-file">platformio.ini — Cấu hình build chuẩn V2.4</div>
+    <pre><span class="cp">[env:esp32-s3]</span>
+<span class="line-ok">platform = espressif32 @ 6.5.0      <span class="cm">; phiên bản cố định — không đổi</span></span>
+board = esp32-s3-devkitc-1
+framework = arduino
+board_build.mcu = esp32s3
+board_build.f_flash = 80000000L
+board_build.flash_mode = qio
+board_build.partitions = partitions.csv
+board_build.filesystem = littlefs
+monitor_speed = 115200
+lib_deps =
+<span class="line-ok">    bblanchon/ArduinoJson@^6.21.0   <span class="cm">; v7 không tương thích → dùng v6</span></span>
+build_flags =
+    -DCORE_DEBUG_LEVEL=3
+    -DBOARD_HAS_PSRAM
+    -mfix-esp32-psram-cache-issue</pre>
+  </div>
+
+  <div class="code-wrap">
+    <div class="code-file">include/config.h — Pinout chốt không đổi</div>
+    <pre><span class="cm">// PINOUT NOVA S3 V2.4</span>
+<span class="cp">#define</span> PIN_KLINE_TX        <span class="cn">17</span>
+<span class="cp">#define</span> PIN_KLINE_RX        <span class="cn">16</span>
+<span class="cp">#define</span> PIN_KLINE_EN        <span class="cn">13</span>  <span class="cm">// L9637D LO: LOW=active, HIGH=inhibit</span>
+<span class="cp">#define</span> PIN_CAN_TX          <span class="cn">12</span>
+<span class="cp">#define</span> PIN_CAN_RX          <span class="cn">11</span>
+<span class="cp">#define</span> PIN_VBAT_ADC        <span class="cn">10</span>  <span class="cm">// ADC1_CH9 — đo điện ắc quy</span>
+<span class="cp">#define</span> KLINE_BAUD          <span class="cn">10400</span>
+<span class="cp">#define</span> MIN_VOLTAGE_MV      <span class="cn">11500</span> <span class="cm">// 11.5V — dưới ngưỡng này không flash ECU</span>
+<span class="cp">#define</span> STRICT_VERIFICATION <span class="cn">1</span>     <span class="cm">// Giữ = 1, không đổi</span></pre>
+  </div>
+</div>
+
+<!-- ═══ CHECKLIST ═══ -->
+<div class="section" id="checklist">
+  <div class="section-head"><span class="icon">✅</span><h2>Checklist lắp ráp — Đánh dấu từng bước</h2></div>
+
+  <div class="g2">
+    <div>
+      <div style="color:#8b949e;font-size:13px;margin-bottom:10px;font-weight:bold">TRƯỚC KHI BẬT NGUỒN</div>
+      <div class="chk-item"><div class="chk-box"></div><div>Hàn thứ tự: Điện trở/Diode → Tụ → Module nguồn → IC → ESP32</div></div>
+      <div class="chk-item"><div class="chk-box"></div><div>Tụ 100nF bypass hàn sát chân VCC mỗi IC (4 IC)</div></div>
+      <div class="chk-item"><div class="chk-box"></div><div>Tụ hóa: chân dài (+) về điện áp cao, chân ngắn về GND</div></div>
+      <div class="chk-item"><div class="chk-box"></div><div><b>1N5822:</b> vạch trắng hướng vào mạch (về Điểm B)</div></div>
+      <div class="chk-item"><div class="chk-box"></div><div><b>TVS 1.5KE33A:</b> vạch trắng hướng về Điểm A (về cầu chì)</div></div>
+      <div class="chk-item"><div class="chk-box"></div><div><b>Zener GPIO16:</b> vạch ĐEN hướng về phía GPIO16</div></div>
+      <div class="chk-item"><div class="chk-box"></div><div><b>SN65HVD230 chân 8 (RS)</b> đã nối thẳng GND</div></div>
+      <div class="chk-item"><div class="chk-box"></div><div>Cầu chia áp VBAT: R10kΩ (nối Điểm B) + R2.2kΩ (nối GND) + giữa là GPIO10</div></div>
+      <div class="chk-item"><div class="chk-box"></div><div>GPIO10 không có gì khác ngoài 2 trở chia áp</div></div>
+      <div class="chk-item"><div class="chk-box"></div><div>MP1584EN đã chỉnh biến trở ra đúng 5.0V</div></div>
+    </div>
+
+    <div>
+      <div style="color:#8b949e;font-size:13px;margin-bottom:10px;font-weight:bold">SAU KHI BẬT NGUỒN (đo từng bước)</div>
+      <div class="chk-item"><div class="chk-box"></div><div>Điểm B = <b style="color:#f85149">~12V</b> (thực tế ~11.5V)</div></div>
+      <div class="chk-item"><div class="chk-box"></div><div>Đầu ra MP1584 = <b style="color:#e3b341">5.0V ± 0.1V</b></div></div>
+      <div class="chk-item"><div class="chk-box"></div><div>Đầu ra AMS1117 = <b style="color:#3fb950">3.3V ± 0.1V</b></div></div>
+      <div class="chk-item"><div class="chk-box"></div><div>GPIO16 khi nghỉ = <b>~3.3V</b> (không phải 5V hay 12V)</div></div>
+      <div class="chk-item"><div class="chk-box"></div><div>GPIO10 = <b>~2.17V</b> khi nguồn vào 12V</div></div>
+      <div class="chk-item"><div class="chk-box"></div><div>Chân 8 RS SN65HVD230 thông GND (đo Ω = 0)</div></div>
+      <div class="chk-item"><div class="chk-box"></div><div>Nạp firmware thành công — Serial hiện "[OK] Setup complete"</div></div>
+      <div class="chk-item"><div class="chk-box"></div><div>Lệnh <span class="c-mono">status</span> → Vbat hiển thị đúng ~12000mV</div></div>
+      <div class="chk-item"><div class="chk-box"></div><div>Test với nguồn adapter 12V bàn OK trước khi cắm xe</div></div>
+      <div class="chk-item"><div class="chk-box"></div><div>Xịt sơn cách điện lên board sau khi test xong</div></div>
+    </div>
+  </div>
+
+  <div class="alert a-yellow" style="margin-top:16px">
+    <b>⚠️ Thứ tự bench test xe đề xuất:</b>
+    1. Honda SH-150i — đã verify đầy đủ qua simulator<br>
+    2. Yamaha NVX — cần test live data thực tế<br>
+    3. Suzuki — cần test địa chỉ 0x11<br>
+    4. Harley-Davidson — cần CAN bus thực tế
+  </div>
+</div>
+
+<!-- FOOTER -->
+<div style="text-align:center;color:#555;font-size:12px;margin-top:40px;padding:16px;border-top:1px solid #21262d">
+  Nova S3 Pro · Board V2.4 · 2026-04-18<br>
+  <span class="c-mono" style="font-size:11px">D:\Smart\Nova-S3-Production\NOVA_S3_MASTER_BUILD.html</span>
+</div>
+
+</div><!-- .page -->
+</body>
+</html>
