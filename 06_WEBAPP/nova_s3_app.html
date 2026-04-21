@@ -18,12 +18,15 @@
   --bg0:#07080c;
   --bg1:#0e1016;
   --bg2:#14171f;
+  /* Carbon fiber weave: dark base + crosshatch highlights + subtle noise feel */
   --carbon:
-    repeating-linear-gradient(45deg,#0d1016 0 2px,#0a0c12 2px 4px),
-    repeating-linear-gradient(-45deg,rgba(255,255,255,.02) 0 2px,transparent 2px 4px);
-  --stroke:rgba(255,255,255,.08);
-  --stroke2:rgba(255,255,255,.14);
-  --glass:rgba(18,20,28,.78);
+    repeating-linear-gradient(45deg, rgba(255,255,255,.025) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(-45deg, rgba(255,255,255,.025) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(45deg, #101319 0 3px, #0a0c11 3px 6px);
+  --stroke:rgba(255,30,45,.18);
+  --stroke2:rgba(255,30,45,.32);
+  --glass:rgba(14,16,22,.82);
+  --red-glow:0 0 22px rgba(255,30,45,.18), 0 0 44px rgba(255,30,45,.08);
 
   --f1-red:#ff1e2d;
   --f1-red-dk:#b00010;
@@ -48,14 +51,28 @@ html,body{
   -webkit-font-smoothing:antialiased;
 }
 body{
-  background:
-    radial-gradient(900px 500px at 50% -10%,rgba(255,30,45,.18),transparent 60%),
-    radial-gradient(700px 400px at 110% 40%,rgba(10,239,255,.10),transparent 60%),
-    radial-gradient(700px 500px at -10% 80%,rgba(255,214,10,.10),transparent 60%),
-    var(--bg0);
+  background:var(--carbon),var(--bg0);
+  background-attachment:fixed;
   min-height:100dvh;
   padding-bottom:calc(118px + var(--safe-bot));
+  position:relative;
 }
+/* Red ambient glow at the 4 corners — fixed overlay, no scroll */
+body::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(520px 340px at 0% 0%,    rgba(255,30,45,.28),transparent 62%),
+    radial-gradient(520px 340px at 100% 0%,  rgba(255,30,45,.22),transparent 62%),
+    radial-gradient(600px 400px at 0% 100%,  rgba(255,30,45,.20),transparent 62%),
+    radial-gradient(600px 400px at 100% 100%,rgba(255,30,45,.26),transparent 62%),
+    radial-gradient(800px 500px at 50% 50%,  rgba(255,30,45,.05),transparent 70%);
+}
+/* Subtle vignette on top of the carbon weave to deepen edges */
+body::after{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(120% 90% at 50% 50%,transparent 55%,rgba(0,0,0,.55) 100%);
+}
+.app{position:relative;z-index:1}
 .app{max-width:520px;margin:0 auto;padding:calc(10px + var(--safe-top)) 12px 12px}
 
 /* ============= TOP BAR ============= */
@@ -63,8 +80,11 @@ body{
   display:flex;align-items:center;justify-content:space-between;gap:10px;
   padding:10px 12px;border-radius:14px;
   background:var(--glass);backdrop-filter:blur(14px);
-  border:1px solid var(--stroke);
-  box-shadow:0 4px 20px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.04);
+  border:1px solid rgba(255,30,45,.24);
+  box-shadow:
+    0 4px 20px rgba(0,0,0,.5),
+    0 0 24px rgba(255,30,45,.14),
+    inset 0 1px 0 rgba(255,255,255,.05);
   position:relative;overflow:hidden;
 }
 .topbar::before{
@@ -107,22 +127,33 @@ body{
 /* ============= GAUGE ROW ============= */
 .gauges{
   display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;
+  align-items:stretch;justify-items:stretch;
 }
 .gauge{
   background:var(--glass);backdrop-filter:blur(14px);
-  border:1px solid var(--stroke);border-radius:16px;
-  padding:12px 10px 10px;position:relative;overflow:hidden;
-  box-shadow:0 4px 18px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.04);
+  border:1px solid rgba(255,30,45,.22);border-radius:16px;
+  padding:30px 10px 66px;position:relative;overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  box-shadow:
+    0 4px 18px rgba(0,0,0,.45),
+    0 0 24px rgba(255,30,45,.12),
+    inset 0 1px 0 rgba(255,255,255,.05);
+  min-height:180px;
 }
+.gauge.rpm{min-height:220px;padding:34px 10px 76px}
 .gauge::before{
   content:"";position:absolute;top:0;left:10%;right:10%;height:2px;
-  background:linear-gradient(90deg,transparent,currentColor,transparent);opacity:.5;
+  background:linear-gradient(90deg,transparent,currentColor,transparent);opacity:.55;
 }
 .gauge.rpm{grid-column:1/-1;color:var(--f1-red)}
 .gauge.tps{color:var(--f1-yel)}
 .gauge.afr{color:var(--f1-blu)}
-.gauge svg{width:100%;display:block;filter:drop-shadow(0 0 10px currentColor);max-height:170px}
-.gauge.rpm svg{max-height:200px}
+.gauge svg{
+  width:100%;max-width:260px;display:block;margin:0 auto;
+  filter:drop-shadow(0 0 10px currentColor);
+  max-height:150px;
+}
+.gauge.rpm svg{max-height:180px;max-width:340px}
 .gauge .label{
   position:absolute;top:10px;left:12px;
   font-size:10px;letter-spacing:3px;font-weight:800;color:var(--muted);
@@ -138,6 +169,7 @@ body{
   font-weight:800;letter-spacing:-1px;font-variant-numeric:tabular-nums;
   font-size:30px;color:currentColor;
   text-shadow:0 0 14px currentColor;
+  line-height:1;
 }
 .gauge.rpm .value{font-size:46px}
 .gauge .sub{font-size:11px;font-weight:600;color:var(--muted);letter-spacing:1.5px;display:block}
@@ -148,8 +180,9 @@ body{
 }
 .tile{
   background:var(--glass);backdrop-filter:blur(10px);
-  border:1px solid var(--stroke);border-radius:12px;
+  border:1px solid rgba(255,30,45,.18);border-radius:12px;
   padding:9px 8px;text-align:center;position:relative;overflow:hidden;
+  box-shadow:0 2px 10px rgba(0,0,0,.45), 0 0 14px rgba(255,30,45,.08);
 }
 .tile::before{
   content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--f1-blu);opacity:.7;
@@ -163,8 +196,16 @@ body{
 /* ============= CARDS ============= */
 .card{
   background:var(--glass);backdrop-filter:blur(14px);
-  border:1px solid var(--stroke);border-radius:14px;padding:12px;margin-top:10px;
-  box-shadow:0 4px 14px rgba(0,0,0,.3);
+  border:1px solid rgba(255,30,45,.22);border-radius:14px;padding:12px;margin-top:10px;
+  box-shadow:
+    0 4px 14px rgba(0,0,0,.45),
+    0 0 22px rgba(255,30,45,.10),
+    inset 0 0 0 1px rgba(255,30,45,.04);
+  position:relative;
+}
+.card::after{
+  content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;
+  box-shadow:inset 0 0 30px rgba(255,30,45,.06);
 }
 .card h2{
   font-size:11px;letter-spacing:2.5px;color:var(--text);text-transform:uppercase;
@@ -223,13 +264,6 @@ body{
 }
 
 /* ============= FIRMWARE OTA ============= */
-.fw-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
-.fw-cell{
-  padding:9px 11px;border-radius:10px;background:rgba(10,239,255,.06);
-  border:1px solid rgba(10,239,255,.2);
-}
-.fw-cell .k{font-size:9px;letter-spacing:1.5px;color:var(--muted);font-weight:700}
-.fw-cell .v{font-size:14px;font-weight:800;font-family:"Rajdhani",monospace;color:var(--f1-blu);margin-top:3px}
 .progress{
   height:6px;background:rgba(255,255,255,.06);border-radius:3px;overflow:hidden;margin-top:8px;
   border:1px solid var(--stroke);
@@ -240,7 +274,14 @@ body{
   transition:width .15s;
   box-shadow:0 0 10px var(--f1-yel);
 }
-.fw-status{font-size:11px;color:var(--muted);margin-top:8px;min-height:16px;line-height:1.5}
+.fw-card h2{justify-content:space-between;margin-bottom:10px}
+.fw-ver{
+  font-family:"Rajdhani",monospace;font-variant-numeric:tabular-nums;
+  font-size:15px;font-weight:800;letter-spacing:1px;
+  color:var(--f1-red);text-shadow:0 0 10px rgba(255,30,45,.5);
+}
+.fw-ver.upd{color:var(--f1-yel);text-shadow:0 0 10px rgba(255,214,10,.55)}
+.progress#fwProg{margin-top:10px}
 
 /* ============= APPLY BAR (sticky bottom) ============= */
 .applybar{
@@ -391,28 +432,14 @@ body{
     <div id="dtcStatus" class="hint"></div>
   </div>
 
-  <!-- FIRMWARE OTA -->
-  <div class="card">
+  <!-- FIRMWARE OTA (minimal) -->
+  <div class="card fw-card">
     <h2>
-      <span class="ttl">Firmware OTA</span>
-      <span style="font-size:10px;color:var(--muted);letter-spacing:1.5px">Wi-Fi / 4G · 5G</span>
+      <span class="ttl">Firmware</span>
+      <span class="fw-ver" id="fwCur">—</span>
     </h2>
-    <div class="fw-row">
-      <div class="fw-cell">
-        <div class="k">HIỆN TẠI</div>
-        <div class="v" id="fwCur">—</div>
-      </div>
-      <div class="fw-cell">
-        <div class="k">MỚI NHẤT</div>
-        <div class="v" id="fwNew">—</div>
-      </div>
-    </div>
-    <div class="row">
-      <button class="btn ghost sm" id="btnFwCheck">Kiểm tra</button>
-      <button class="btn yel sm" id="btnFwUpdate" disabled>Cập nhật qua BLE</button>
-    </div>
-    <div class="progress"><i id="fwBar"></i></div>
-    <div class="fw-status" id="fwStatus">Chưa kiểm tra.</div>
+    <button class="btn red" id="btnFwUpdate" disabled style="width:100%">Cập nhật</button>
+    <div class="progress" id="fwProg" style="display:none"><i id="fwBar"></i></div>
   </div>
 
   <!-- INFO FOOTER -->
@@ -682,7 +709,7 @@ function onLine(line){
     fbPushDtc();
   }
   const mv=line.match(RX_VER);
-  if(mv){ state.fwCur=mv[1]; $('#fwCur').textContent='v'+state.fwCur; updateFwButton(); }
+  if(mv){ state.fwCur=mv[1]; $('#fwCur').textContent='v'+state.fwCur; updateFwButton(); syncFwVer(); }
   const mo=line.match(RX_OTA);
   if(mo){ otaOnAck(mo[1],mo[2]); }
   if(/Profile:/i.test(line)){
@@ -936,6 +963,12 @@ function fbPushDtc(){
 function updateFwButton(){
   const can=state.fwCur && state.fwLatest && semverGt(state.fwLatest,state.fwCur);
   $('#btnFwUpdate').disabled=!(can && state.connected && !state.otaRunning);
+  syncFwVer();
+}
+function syncFwVer(){
+  const el=$('#fwCur');if(!el)return;
+  const hasUpd=state.fwCur && state.fwLatest && semverGt(state.fwLatest,state.fwCur);
+  el.classList.toggle('upd',!!hasUpd);
 }
 function semverGt(a,b){
   const pa=a.split('.').map(Number),pb=b.split('.').map(Number);
@@ -994,25 +1027,14 @@ async function fetchFirebaseLatest(){
 }
 
 async function fwCheck(){
-  $('#fwStatus').textContent='Đang kiểm tra firmware mới nhất…';
-  sendCmd('version');
+  // Silent check — chỉ resolve state.fwLatest, không in status nào lên UI
+  try{ if(state.connected) sendCmd('version'); }catch(_){}
   const info = (await fetchGithubLatest()) || (await fetchFirebaseLatest());
-  if(!info){ $('#fwStatus').textContent='Chưa có firmware — cấu hình GitHub Releases hoặc Firebase RTDB.'; return; }
+  if(!info) return;
   state.fwLatest = info.version;
   state.fwInfo   = info;
-  const srcBadge = info.source==='github'
-    ? '<span style="color:var(--f1-blu)">GitHub Releases</span>'
-    : '<span style="color:var(--f1-yel)">Firebase RTDB</span>';
-  $('#fwNew').textContent='v'+info.version+' · '+Math.round((info.size||0)/1024)+'KB';
-  $('#fwStatus').innerHTML = state.fwCur
-    ? (semverGt(info.version,state.fwCur)
-        ? `Có bản mới <b style="color:var(--f1-yel)">v${info.version}</b> từ ${srcBadge}. Bấm "Cập nhật" khi xe đứng yên, pin ≥11.5V.`
-        : `Đang chạy bản mới nhất (v${state.fwCur}) · nguồn ${srcBadge}.`)
-    : 'Đã tìm thấy v'+info.version+' từ '+srcBadge+'. Kết nối BLE để so sánh version.';
-  if(info.notes) $('#fwStatus').innerHTML+='<br><span style="color:var(--muted2)">'+info.notes+'</span>';
   updateFwButton();
 }
-$('#btnFwCheck').addEventListener('click',fwCheck);
 
 let otaPending=null;   // resolve fn for next OTA_ACK
 function otaOnAck(kind,msg){
@@ -1029,18 +1051,13 @@ function otaWaitAck(timeoutMs=4000){
 }
 
 async function fwUpdate(){
-  if(!state.connected||!fbOk) return;
-  const ok=await ask('Cập nhật firmware',
-    `Tải bản v${state.fwLatest} qua Wi-Fi/4G và đẩy vào Nova S3 qua BLE. Tiếp tục?`);
-  if(!ok) return;
+  if(!state.connected) return;
+  const info = state.fwInfo || (await fetchGithubLatest()) || (await fetchFirebaseLatest());
+  if(!info || !info.url){ toast('Chưa có firmware mới','warn'); return; }
   state.otaRunning=true; updateFwButton();
-  $('#fwBar').style.width='0%';
+  const prog=$('#fwProg'), bar=$('#fwBar');
+  prog.style.display='block'; bar.style.width='0%';
   try{
-    const info=(await fbDb.ref('firmware/latest').once('value')).val();
-    if(!info||!info.url) throw new Error('Metadata thiếu url');
-    $('#fwStatus').textContent='Đang tải firmware…';
-
-    // Fetch (WiFi/4G)
     const resp=await fetch(info.url,{cache:'no-store'});
     if(!resp.ok) throw new Error('HTTP '+resp.status);
     const total=+resp.headers.get('content-length')||info.size||0;
@@ -1050,47 +1067,35 @@ async function fwUpdate(){
       const {value,done}=await reader.read();
       if(done) break;
       chunks.push(value); received+=value.length;
-      if(total){
-        const pct=(received/total)*30; // 30% of bar for download
-        $('#fwBar').style.width=pct.toFixed(1)+'%';
-      }
+      if(total) bar.style.width=((received/total)*30).toFixed(1)+'%';
     }
     const bin=new Uint8Array(received);
     {let o=0;for(const c of chunks){bin.set(c,o);o+=c.length;}}
 
-    // sha256 (Web Crypto) — for header only, firmware may skip verify
     const hashBuf=await crypto.subtle.digest('SHA-256',bin);
     const sha=[...new Uint8Array(hashBuf)].map(b=>b.toString(16).padStart(2,'0')).join('');
 
-    $('#fwStatus').textContent=`Đẩy ${(bin.length/1024).toFixed(0)}KB qua BLE…`;
-
-    // handshake
     await sendCmd(`ota_begin ${bin.length} ${sha}`);
     const ack=await otaWaitAck(6000);
     if(!ack.ok) throw new Error('handshake: '+ack.err);
 
-    // stream chunks (200B payload each, delay to match BLE throughput)
     const CHUNK=200;
     for(let off=0; off<bin.length; off+=CHUNK){
-      if(!state.connected) throw new Error('BLE rớt giữa chừng');
-      const slice=bin.slice(off,off+CHUNK);
-      await sendRaw(slice);
-      const pct=30+(off/bin.length)*65;
-      $('#fwBar').style.width=pct.toFixed(1)+'%';
-      // pacing — 200B / 20B chunks = 10 writes ≈ 200ms per NUS frame
+      if(!state.connected) throw new Error('BLE rớt');
+      await sendRaw(bin.slice(off,off+CHUNK));
+      bar.style.width=(30+(off/bin.length)*65).toFixed(1)+'%';
       await new Promise(r=>setTimeout(r,60));
     }
     await sendCmd('ota_end');
     const done=await otaWaitAck(15000);
     if(!done.ok) throw new Error('end: '+done.err);
-    $('#fwBar').style.width='100%';
-    $('#fwStatus').innerHTML='<span style="color:var(--f1-grn)">Cập nhật thành công. Thiết bị sẽ reboot.</span>';
-    toast('OTA thành công','ok',3500);
+    bar.style.width='100%';
+    toast('Cập nhật thành công','ok',3500);
   }catch(e){
-    $('#fwStatus').innerHTML='<span style="color:var(--f1-red)">Lỗi OTA: '+e.message+'</span>';
-    toast('OTA thất bại: '+e.message,'err',4000);
+    toast('OTA lỗi: '+e.message,'err',4000);
   }finally{
     state.otaRunning=false; updateFwButton();
+    setTimeout(()=>{ prog.style.display='none'; bar.style.width='0%'; },1500);
   }
 }
 $('#btnFwUpdate').addEventListener('click',fwUpdate);
